@@ -25,8 +25,8 @@ Studio is a fork of Navidrome for browsing your music library, finding new music
 Install Docker with Compose v2. From a fresh checkout, create your settings and set `MUSIC_DIR` in `.env` to an existing music directory, or put music in `./music`.
 
 ```sh
-git clone https://github.com/biscet/navidrome.git
-cd navidrome
+git clone https://github.com/biscet/Navidrome.git
+cd Navidrome
 cp .env.example .env
 mkdir -p music
 docker compose -f compose.fork.yaml up -d --build

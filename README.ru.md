@@ -23,8 +23,8 @@ Studio — форк Navidrome для собственной музыкально
 ## Развёртывание
 
 ```sh
-git clone https://github.com/biscet/navidrome.git
-cd navidrome
+git clone https://github.com/biscet/Navidrome.git
+cd Navidrome
 cp .env.example .env
 mkdir -p music
 ```
