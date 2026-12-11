@@ -6,17 +6,30 @@ English · [Русский](README.ru.md) · [Upstream v0.62.0](https://github.c
 
 Navidrome Studio is an independently maintained fork of [Navidrome](https://github.com/navidrome/navidrome) for browsing your music library, finding new music by sound, and controlling playback from another browser. The Studio interface includes Russian labels. Bring your own music directory and, for the optional integrations, your own provider accounts.
 
-## What the fork adds
+<a id="what-the-fork-adds"></a>
 
-| Feature | How it works |
-| --- | --- |
-| Library and player | A desktop sidebar, mobile player, album roulette, configurable song columns, multi-select, playlist reordering, full-screen artwork, lyrics and queue. Playback follows the album, playlist or list you started from. |
-| Smart queue | Continue from the current track using server recommendations and library metadata such as artist, genre and mood. The player shows how it selected the next tracks. |
-| Devices | Open Studio on a phone and computer under the same Navidrome account. The device selector can pause, resume, seek, change volume, edit the remote queue or transfer playback. To continue from a paused position on the phone, open «Устройства», tap «Здесь» beside the computer and confirm «Перенести». Keep the source browser open until handoff. |
-| Find new music | Describe a sound in English or Russian, choose a track, or select a fragment on its waveform. The local worker compares the reference with audio previews from external catalog candidates. CLAP supports text and audio, MERT compares audio, and hybrid search combines their scores. Music-CLAP and optional MuQ add other representations. |
-| Discovery controls | Set the search depth, filter for instrumental music, exclude known or previously shown tracks and adjust diversity. Search can continue while you browse. Save likes, revisit results and play available previews. |
-| Catalogs and playback | Deezer supplies candidates and previews. ListenBrainz and optional Last.fm expand candidate discovery. Spotify can add matching track links. With your own Spotify app and an eligible account, the Web Playback SDK plays full tracks. |
-| Lyrics and imports | A separate local web tool can fetch synchronized lyrics from LRCLIB and import selected tracks through spotDL. The tools profile has write access to this installation's data and music. |
+## What’s new in Navidrome Studio
+
+### Library and playback order
+
+- **Playing a sorted list.** Filter Songs by genre, sort by title and double-click a song on desktop. Playback starts there and follows the same order across pages. Playlists preserve repeated entries, so starting the second copy of a song starts at that position. With Smart Queue enabled, choosing a row in Songs uses that one song to start recommendations.
+- **Shuffle and repeat.** Turning shuffle on during playback mixes only the tracks ahead. Turning it off restores their saved order. Repeat one and repeat all work independently of shuffle. You can move or remove one upcoming copy of a song even when it appears several times.
+- **Smart Queue.** Studio ranks tracks from your selected libraries using server suggestions, artist, genre and mood. When matches are scarce, it also checks your playlists for songs that appear alongside the current track. Tempo, year, favorites and ratings help order related tracks. Each batch allows one track per known album and up to two per artist, and alternates artists when possible. Studio skips tracks already queued or played in the last 80 queue positions. If no related tracks turn up, the player labels its fallback picks as library selections. [Smart Queue ranking](ui/src/studio/recommendations.js)
+- **Browsing and editing.** The desktop sidebar includes a search across songs, albums and artists in the selected libraries. Song tables have configurable columns, Shift selects a range, and Ctrl or Cmd selects individual rows. To move tracks in an editable playlist after sorting by a column, choose «Порядок плейлиста» to return to its saved order.
+- **Album roulette.** Each available album in the selected libraries has the same chance of winning, regardless of track count. Studio then shuffles that album’s playable tracks.
+- **Player and devices.** The mobile and desktop players offer full-screen artwork, lyrics and the queue. Open «Устройства» on two browsers signed into the same account to pause, resume, seek, change volume or edit the remote queue. To continue on your phone from a paused computer, tap «Здесь» beside the computer and confirm «Перенести». Keep the source browser open until the transfer finishes.
+
+### Music discovery by sound
+
+- **Search by description, track or passage.** Describe a sound in English or Russian, choose a library track, or mark 1–120 seconds on its waveform. For tracks longer than a minute, the worker samples six 10-second windows across the recording and skips silent windows. CLAP supports text and audio, MERT compares audio, and Music-CLAP and optional MuQ offer other models.
+- **How results are sorted.** When comparing a reference track with a preview, 65% of the audio score comes from their overall similarity and 35% from matching passages when both have segment data. Hybrid search combines the positions in the CLAP and MERT lists using weighted reciprocal rank fusion. Catalog rank, tempo or vocal preferences and past likes can refine the order. Results with analyzed audio appear ahead of catalog-only matches. [Discovery ranking code](deploy/discovery-ranking.mjs)
+- **Diversity and repeats.** The close, balanced and explore settings allow up to four, three and one result per artist respectively, with at most two per known album by that artist. Balanced and explore also downrank tracks that sound like earlier picks. Studio merges duplicate catalog entries, skips disliked tracks, and by default hides library tracks and results shown in the past 30 days.
+- **Depth and filters.** Fast, balanced and deep searches analyze up to 24, 64 and 120 recordings and return up to 12, 24 and 36 results respectively. The «Без слов» filter includes only tracks whose analyzed preview the model judged instrumental. Searches continue while you browse. You can revisit results and save favorites.
+- **Catalogs and listening.** Deezer supplies candidates and previews. ListenBrainz and optional Last.fm expand the search. Spotify can add links to matching recordings or play full tracks through its Web Playback SDK with your own app and an eligible account. Auditioning a result pauses library playback and keeps your queue and position.
+
+### Lyrics and imports
+
+The optional local tools can fetch synchronized lyrics from LRCLIB or import selected tracks through spotDL. Lyrics lookup tries the track metadata first. If that lookup misses, it searches by artist and title and picks the closest duration within a two-second tolerance by default. A dry run lets you review the outcome before writing lyrics. The tools profile has write access to this installation’s data and music.
 
 [Discovery models and inference](discovery/README.md) · [Spotify configuration](deploy/spotify-playback.README.md) · [Offline ranking evaluation](deploy/discovery-evaluation.README.md)
 
