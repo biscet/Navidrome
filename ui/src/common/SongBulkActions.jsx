@@ -23,6 +23,11 @@ export const SongBulkActions = (props) => {
   }, [unselectAll, props.resource])
   return (
     <Fragment>
+      <span
+        hidden
+        aria-hidden="true"
+        data-song-selection={props.selectedIds?.length > 0 ? 'true' : 'false'}
+      />
       <BatchPlayButton
         {...props}
         action={playTracks}

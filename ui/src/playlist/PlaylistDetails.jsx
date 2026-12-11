@@ -1,102 +1,20 @@
-import {
-  Card,
-  CardContent,
-  CardMedia,
-  Typography,
-  useMediaQuery,
-} from '@material-ui/core'
-import { makeStyles } from '@material-ui/core/styles'
+import { Card, Typography } from '@material-ui/core'
 import { useTranslate } from 'react-admin'
 import Lightbox from 'react-image-lightbox'
 import 'react-image-lightbox/style.css'
 import {
-  CollapsibleComment,
   DurationField,
   ImageUploadOverlay,
-  SizeField,
   isWritable,
-  OverflowTooltip,
   useImageLoadingState,
 } from '../common'
 import config from '../config'
 import subsonic from '../subsonic'
+import DetailDescription from '../album/DetailDescription'
+import '../album/details.css'
 
-const useStyles = makeStyles(
-  (theme) => ({
-    root: {
-      [theme.breakpoints.down('xs')]: {
-        padding: '0.7em',
-        minWidth: '20em',
-      },
-      [theme.breakpoints.up('sm')]: {
-        padding: '1em',
-        minWidth: '32em',
-      },
-    },
-    cardContents: {
-      display: 'flex',
-    },
-    details: {
-      display: 'flex',
-      flexDirection: 'column',
-    },
-    content: {
-      flex: '2 0 auto',
-    },
-    coverParent: {
-      [theme.breakpoints.down('xs')]: {
-        height: '8em',
-        width: '8em',
-        minWidth: '8em',
-      },
-      [theme.breakpoints.up('sm')]: {
-        height: '10em',
-        width: '10em',
-        minWidth: '10em',
-      },
-      [theme.breakpoints.up('lg')]: {
-        height: '15em',
-        width: '15em',
-        minWidth: '15em',
-      },
-      backgroundColor: 'transparent',
-      display: 'flex',
-      alignItems: 'center',
-      justifyContent: 'center',
-      position: 'relative',
-    },
-    cover: {
-      objectFit: 'contain',
-      cursor: 'pointer',
-      display: 'block',
-      width: '100%',
-      height: '100%',
-      backgroundColor: 'transparent',
-      transition: 'opacity 0.3s ease-in-out',
-    },
-    coverLoading: {
-      opacity: 0.5,
-    },
-    title: {
-      overflow: 'hidden',
-      textOverflow: 'ellipsis',
-      wordBreak: 'break-word',
-    },
-    stats: {
-      marginTop: '1em',
-      marginBottom: '0.5em',
-    },
-  }),
-  {
-    name: 'NDPlaylistDetails',
-  },
-)
-
-const PlaylistDetails = (props) => {
-  const { record = {} } = props
+const PlaylistDetails = ({ record = {}, actions }) => {
   const translate = useTranslate()
-  const classes = useStyles()
-  const isDesktop = useMediaQuery((theme) => theme.breakpoints.up('lg'))
   const {
     imageLoading,
     imageError,
@@ -107,28 +25,28 @@ const PlaylistDetails = (props) => {
     handleCloseLightbox,
   } = useImageLoadingState(record.id)
 
-  const imageUrl = subsonic.getCoverArtUrl(record, config.uiCoverArtSize, true)
-  const fullImageUrl = subsonic.getCoverArtUrl(record)
-
   return (
-    <Card className={classes.root}>
-      <div className={classes.cardContents}>
-        <div className={classes.coverParent}>
-          <CardMedia
-            key={record.id} // Force re-render when playlist changes
-            component={'img'}
-            src={imageUrl}
-            width="400"
-            height="400"
-            className={`${classes.cover} ${imageLoading ? classes.coverLoading : ''}`}
+    <Card className="music-detail music-detail-playlist">
+      <div className="music-detail-header">
+        <div className="music-detail-cover-wrap">
+          <button
+            type="button"
+            className="music-detail-cover-button"
             onClick={handleOpenLightbox}
-            onLoad={handleImageLoad}
-            onError={handleImageError}
-            title={record.name}
-            style={{
-              cursor: imageError ? 'default' : 'pointer',
-            }}
-          />
+            disabled={imageError}
+            aria-label={translate('ra.action.expand', { _: 'Открыть обложку' })}
+          >
+            <img
+              key={record.id}
+              src={subsonic.getCoverArtUrl(record, config.uiCoverArtSize, true)}
+              alt={record.name || ''}
+              width="400"
+              height="400"
+              className={`music-detail-cover ${imageLoading ? 'music-detail-cover-loading' : ''}`}
+              onLoad={handleImageLoad}
+              onError={handleImageError}
+            />
+          </button>
           {isWritable(record.ownerId) && (
             <ImageUploadOverlay
               entityType="playlist"
@@ -137,42 +55,36 @@ const PlaylistDetails = (props) => {
             />
           )}
         </div>
-        <div className={classes.details}>
-          <CardContent className={classes.content}>
-            <OverflowTooltip title={record.name || ''}>
-              <Typography
-                variant={isDesktop ? 'h5' : 'h6'}
-                className={classes.title}
-              >
-                {record.name || translate('ra.page.loading')}
-              </Typography>
-            </OverflowTooltip>
-            <Typography component="p" className={classes.stats}>
-              {record.songCount ? (
-                <span>
-                  {record.songCount}{' '}
-                  {translate('resources.song.name', {
-                    smart_count: record.songCount,
-                  })}
-                  {' · '}
-                  <DurationField record={record} source={'duration'} />
-                  {' · '}
-                  <SizeField record={record} source={'size'} />
-                </span>
-              ) : (
-                <span>&nbsp;</span>
-              )}
-            </Typography>
-            <CollapsibleComment record={record} />
-          </CardContent>
+        <div className="music-detail-body">
+          <p className="music-detail-kind">
+            {translate('resources.playlist.name', { smart_count: 1 })}
+          </p>
+          <Typography component="h1">
+            {record.name || translate('ra.page.loading')}
+          </Typography>
+          <div className="music-detail-artist">{record.ownerName}</div>
+          <div className="music-detail-meta">
+            {record.songCount || 0}{' '}
+            {translate('resources.song.name', {
+              smart_count: record.songCount || 0,
+            })}{' '}
+            · <DurationField record={record} source="duration" />
+          </div>
+          <div className="music-detail-actions">{actions}</div>
         </div>
       </div>
+      <DetailDescription
+        key={record.id}
+        id={`playlist-description-${record.id}`}
+      >
+        {record.comment}
+      </DetailDescription>
       {isLightboxOpen && !imageError && (
         <Lightbox
           imagePadding={50}
           animationDuration={200}
           imageTitle={record.name}
-          mainSrc={fullImageUrl}
+          mainSrc={subsonic.getCoverArtUrl(record)}
           onCloseRequest={handleCloseLightbox}
         />
       )}

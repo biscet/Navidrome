@@ -1,19 +1,8 @@
 import { useEffect, useState } from 'react'
+import { Card, Typography, useMediaQuery, withWidth } from '@material-ui/core'
 import {
-  Card,
-  CardContent,
-  CardMedia,
-  Collapse,
-  makeStyles,
-  Typography,
-  useMediaQuery,
-  withWidth,
-} from '@material-ui/core'
-import {
-  ArrayField,
-  ChipField,
+  RecordContextProvider,
   Link,
-  SingleFieldList,
   useRecordContext,
   useTranslate,
 } from 'react-admin'
@@ -23,133 +12,41 @@ import 'react-image-lightbox/style.css'
 import subsonic from '../subsonic'
 import {
   ArtistLinkField,
-  CollapsibleComment,
   DurationField,
   formatRange,
   LoveButton,
   RatingField,
   SizeField,
-  useAlbumsPerPage,
   useImageLoadingState,
+  useAlbumsPerPage,
 } from '../common'
 import { formatFullDate, intersperse } from '../utils'
 import AlbumExternalLinks from './AlbumExternalLinks'
-import { SafeHTML } from '../common/SafeHTML'
+import DetailDescription from './DetailDescription'
+import './details.css'
 
-const useStyles = makeStyles(
-  (theme) => ({
-    root: {
-      [theme.breakpoints.down('xs')]: {
-        padding: '0.7em',
-        minWidth: '20em',
-      },
-      [theme.breakpoints.up('sm')]: {
-        padding: '1em',
-        minWidth: '32em',
-      },
-    },
-    cardContents: {
-      display: 'flex',
-    },
-    details: {
-      display: 'flex',
-      flexDirection: 'column',
-    },
-    content: {
-      flex: '2 0 auto',
-    },
-    coverParent: {
-      [theme.breakpoints.down('xs')]: {
-        height: '8em',
-        width: '8em',
-        minWidth: '8em',
-      },
-      [theme.breakpoints.up('sm')]: {
-        height: '10em',
-        width: '10em',
-        minWidth: '10em',
-      },
-      [theme.breakpoints.up('lg')]: {
-        height: '15em',
-        width: '15em',
-        minWidth: '15em',
-      },
-      backgroundColor: 'transparent',
-      display: 'flex',
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    cover: {
-      objectFit: 'contain',
-      cursor: 'pointer',
-      display: 'block',
-      width: '100%',
-      height: '100%',
-      backgroundColor: 'transparent',
-      transition: 'opacity 0.3s ease-in-out',
-    },
-    coverLoading: {
-      opacity: 0.5,
-    },
-    loveButton: {
-      top: theme.spacing(-0.2),
-      left: theme.spacing(0.5),
-    },
-    notes: {
-      display: 'inline-block',
-      marginTop: '1em',
-      float: 'left',
-      wordBreak: 'break-word',
-      cursor: 'pointer',
-    },
-    recordName: {},
-    recordArtist: {},
-    recordMeta: {},
-    genreList: {
-      marginTop: theme.spacing(0.5),
-    },
-    externalLinks: {
-      marginTop: theme.spacing(1.5),
-    },
-  }),
-  {
-    name: 'NDAlbumDetails',
-  },
-)
+const isKnownGenre = (name) =>
+  Boolean(name?.trim()) &&
+  !/^(?:\[)?unknown(?: genre)?(?:\])?$/i.test(name.trim())
 
-const useGetHandleGenreClick = (width) => {
+const GenreLinks = withWidth()(({ genres, width }) => {
   const [perPage] = useAlbumsPerPage(width)
-
-  return (id) => {
-    return `/album?filter={"genre_id":["${id}"]}&order=ASC&sort=name&perPage=${perPage}`
-  }
-}
-
-const GenreChipField = withWidth()(({ width, ...rest }) => {
-  const record = useRecordContext(rest)
-  const genreLink = useGetHandleGenreClick(width)
-
   return (
-    <Link to={genreLink(record.id)} onClick={(e) => e.stopPropagation()}>
-      <ChipField
-        source="name"
-        // Workaround to force ChipField to be clickable
-        onClick={() => {}}
-      />
-    </Link>
+    <>
+      {intersperse(
+        genres.map((genre) => (
+          <Link
+            key={genre.id}
+            to={`/album?${new URLSearchParams({ filter: JSON.stringify({ genre_id: [genre.id] }), order: 'ASC', sort: 'name', perPage: String(perPage) })}`}
+          >
+            {genre.name}
+          </Link>
+        )),
+        ', ',
+      )}
+    </>
   )
 })
-
-const GenreList = () => {
-  const classes = useStyles()
-  return (
-    <ArrayField className={classes.genreList} source={'genres'}>
-      <SingleFieldList linkType={false}>
-        <GenreChipField />
-      </SingleFieldList>
-    </ArrayField>
-  )
-}
 
 export const Details = (props) => {
   const isXsmall = useMediaQuery((theme) => theme.breakpoints.down('xs'))
@@ -218,10 +115,7 @@ export const Details = (props) => {
 
 const AlbumDetails = (props) => {
   const record = useRecordContext(props)
-  const isXsmall = useMediaQuery((theme) => theme.breakpoints.down('xs'))
-  const isDesktop = useMediaQuery((theme) => theme.breakpoints.up('lg'))
-  const classes = useStyles()
-  const [expanded, setExpanded] = useState(false)
+  const translate = useTranslate()
   const [albumInfo, setAlbumInfo] = useState()
   const {
     imageLoading,
@@ -233,146 +127,129 @@ const AlbumDetails = (props) => {
     handleCloseLightbox,
   } = useImageLoadingState(record.id)
 
-  let notes = albumInfo?.notes || record.notes
-
-  if (notes) {
-    notes += '..'
-  }
-
   useEffect(() => {
+    let active = true
+    setAlbumInfo(undefined)
     subsonic
       .getAlbumInfo(record.id)
       .then((resp) => resp.json['subsonic-response'])
       .then((data) => {
-        if (data.status === 'ok') {
-          setAlbumInfo(data.albumInfo)
-        }
+        if (active && data.status === 'ok') setAlbumInfo(data.albumInfo)
       })
-      .catch((e) => {
-        // eslint-disable-next-line no-console
-        console.error('error on album page', e)
-      })
-  }, [record])
+      .catch(() => {})
+    return () => {
+      active = false
+    }
+  }, [record.id])
 
-  const imageUrl = subsonic.getCoverArtUrl(record, config.uiCoverArtSize)
-  const fullImageUrl = subsonic.getCoverArtUrl(record)
-
+  const genre = record.genre?.trim()
+  const visibleGenre = isKnownGenre(genre) ? genre : ''
+  const genres = (record.genres || []).filter(
+    (genre) => genre.id && isKnownGenre(genre.name),
+  )
+  const genreDisplay = genres.length ? (
+    <GenreLinks key="genres" genres={genres} />
+  ) : (
+    visibleGenre
+  )
+  const year =
+    formatRange(record, 'originalYear') ||
+    formatRange(record, 'year') ||
+    record.year
   return (
-    <Card className={classes.root}>
-      <div className={classes.cardContents}>
-        <div className={classes.coverParent}>
-          <CardMedia
-            key={record.id}
-            component={'img'}
-            src={imageUrl}
-            width="400"
-            height="400"
-            className={`${classes.cover} ${imageLoading ? classes.coverLoading : ''}`}
-            onClick={handleOpenLightbox}
-            onLoad={handleImageLoad}
-            onError={handleImageError}
-            title={record.name}
-            style={{
-              cursor: imageError ? 'default' : 'pointer',
-            }}
-          />
-        </div>
-        <div className={classes.details}>
-          <CardContent className={classes.content}>
-            <Typography
-              variant={isDesktop ? 'h5' : 'h6'}
-              className={classes.recordName}
+    <RecordContextProvider value={record}>
+      <Card className="music-detail music-detail-album">
+        <div className="music-detail-header">
+          <div className="music-detail-cover-wrap">
+            <button
+              type="button"
+              className="music-detail-cover-button"
+              onClick={handleOpenLightbox}
+              disabled={imageError}
+              aria-label={translate('ra.action.expand', {
+                _: 'Открыть обложку',
+              })}
             >
-              {record.name}
-              <LoveButton
-                className={classes.loveButton}
-                record={record}
-                resource={'album'}
-                size={isDesktop ? 'default' : 'small'}
-                aria-label="love"
-                color="primary"
+              <img
+                key={record.id}
+                src={subsonic.getCoverArtUrl(record, config.uiCoverArtSize)}
+                alt={record.name}
+                width="400"
+                height="400"
+                className={`music-detail-cover ${imageLoading ? 'music-detail-cover-loading' : ''}`}
+                onLoad={handleImageLoad}
+                onError={handleImageError}
               />
-            </Typography>
-            <Typography component={'h6'} className={classes.recordArtist}>
-              {record?.tags?.['albumversion']}
-            </Typography>
-            <Typography component={'h6'} className={classes.recordArtist}>
+            </button>
+          </div>
+          <div className="music-detail-body">
+            <p className="music-detail-kind">
+              {translate('resources.album.name', { smart_count: 1 })}
+            </p>
+            <Typography component="h1">{record.name}</Typography>
+            <div className="music-detail-artist">
               <ArtistLinkField record={record} />
-            </Typography>
-            <Typography component={'div'} className={classes.recordMeta}>
-              <Details />
-            </Typography>
+            </div>
+            <div className="music-detail-meta">
+              {intersperse(
+                [
+                  genreDisplay,
+                  year,
+                  [].concat(record.tags?.albumversion || []).join(', '),
+                ].filter(Boolean),
+                ' · ',
+              )}
+            </div>
+            <div className="music-detail-meta">
+              {record.songCount}{' '}
+              {translate('resources.song.name', {
+                smart_count: record.songCount,
+              })}{' '}
+              · <DurationField record={record} source="duration" />
+            </div>
+            <div className="music-detail-actions">
+              {props.actions}
+              <LoveButton
+                record={record}
+                resource="album"
+                color="primary"
+                aria-label={translate('resources.album.fields.starred', {
+                  _: 'Любимое',
+                })}
+              />
+            </div>
             {config.enableStarRating && (
-              <div>
-                <RatingField
-                  record={record}
-                  resource={'album'}
-                  size={isDesktop ? 'medium' : 'small'}
-                />
-              </div>
+              <RatingField record={record} resource="album" size="small" />
             )}
-            {isDesktop ? (
-              <GenreList />
-            ) : (
-              <Typography component={'p'}>{record.genre}</Typography>
-            )}
-            {!isXsmall && (
-              <Typography component={'div'} className={classes.recordMeta}>
-                {config.enableExternalServices && (
-                  <AlbumExternalLinks className={classes.externalLinks} />
-                )}
-              </Typography>
-            )}
-            {isDesktop && notes && (
-              <Collapse
-                collapsedHeight={'2.75em'}
-                in={expanded}
-                timeout={'auto'}
-                className={classes.notes}
-              >
-                <Typography
-                  variant={'body1'}
-                  onClick={() => setExpanded(!expanded)}
-                >
-                  <span>
-                    <SafeHTML>{notes}</SafeHTML>
-                  </span>
-                </Typography>
-              </Collapse>
-            )}
-            {isDesktop && record['comment'] && (
-              <CollapsibleComment record={record} />
-            )}
-          </CardContent>
+          </div>
         </div>
-      </div>
-      {!isDesktop && record['comment'] && (
-        <CollapsibleComment record={record} />
-      )}
-      {!isDesktop && notes && (
-        <div className={classes.notes}>
-          <Collapse collapsedHeight={'1.5em'} in={expanded} timeout={'auto'}>
-            <Typography
-              variant={'body1'}
-              onClick={() => setExpanded(!expanded)}
-            >
-              <span>
-                <SafeHTML>{notes}</SafeHTML>
-              </span>
-            </Typography>
-          </Collapse>
-        </div>
-      )}
-      {isLightboxOpen && !imageError && (
-        <Lightbox
-          imagePadding={50}
-          animationDuration={200}
-          imageTitle={record.name}
-          mainSrc={fullImageUrl}
-          onCloseRequest={handleCloseLightbox}
-        />
-      )}
-    </Card>
+        <DetailDescription
+          key={`notes-${record.id}`}
+          id={`album-notes-${record.id}`}
+          html
+        >
+          {albumInfo?.notes || record.notes}
+        </DetailDescription>
+        <DetailDescription
+          key={`comment-${record.id}`}
+          id={`album-comment-${record.id}`}
+        >
+          {record.comment}
+        </DetailDescription>
+        {config.enableExternalServices && (
+          <AlbumExternalLinks className="music-detail-external" />
+        )}
+        {isLightboxOpen && !imageError && (
+          <Lightbox
+            imagePadding={50}
+            animationDuration={200}
+            imageTitle={record.name}
+            mainSrc={subsonic.getCoverArtUrl(record)}
+            onCloseRequest={handleCloseLightbox}
+          />
+        )}
+      </Card>
+    </RecordContextProvider>
   )
 }
 

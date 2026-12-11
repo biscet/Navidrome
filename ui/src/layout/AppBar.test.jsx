@@ -2,6 +2,7 @@ import React from 'react'
 import { render, screen } from '@testing-library/react'
 import { describe, it, beforeEach, vi } from 'vitest'
 import { Provider } from 'react-redux'
+import { MemoryRouter } from 'react-router-dom'
 import { createStore, combineReducers } from 'redux'
 import { activityReducer } from '../reducers'
 import AppBar from './AppBar'
@@ -14,6 +15,13 @@ vi.mock('react-admin', () => ({
   useTranslate: () => (x) => x,
   usePermissions: () => ({ permissions: 'admin' }),
   getResources: () => [],
+}))
+
+vi.mock('../studio/PlaybackContext', () => ({
+  usePlayback: () => ({ bridge: { devices: [] } }),
+}))
+vi.mock('../studio/AlbumRoulette', () => ({
+  AlbumRouletteButton: () => null,
 }))
 
 vi.mock('./NowPlayingPanel', () => ({
@@ -47,17 +55,18 @@ describe('<AppBar />', () => {
   it('renders NowPlayingPanel when enabled', () => {
     render(
       <Provider store={store}>
-        <AppBar />
+        <MemoryRouter><AppBar /></MemoryRouter>
       </Provider>,
     )
     expect(screen.getByTestId('now-playing-panel')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Устройства' })).toBeVisible()
   })
 
   it('hides NowPlayingPanel when disabled', () => {
     config.enableNowPlaying = false
     render(
       <Provider store={store}>
-        <AppBar />
+        <MemoryRouter><AppBar /></MemoryRouter>
       </Provider>,
     )
     expect(screen.queryByTestId('now-playing-panel')).toBeNull()

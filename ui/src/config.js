@@ -65,4 +65,7 @@ try {
   shareInfo = null
 }
 
+config.defaultTheme = 'Studio'
+config.defaultLanguage = config.defaultLanguage || 'ru'
+
 export default config

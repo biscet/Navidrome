@@ -2,6 +2,8 @@ import polyglotI18nProvider from 'ra-i18n-polyglot'
 import deepmerge from 'deepmerge'
 import dataProvider from '../dataProvider'
 import en from './en.json'
+import ru from './ru.json'
+import config from '../config'
 import { i18nProvider } from './index'
 
 // Only returns current selected locale if its translations are found in localStorage
@@ -15,7 +17,7 @@ const defaultLocale = function () {
     })
     return locale
   }
-  return 'en'
+  return config.defaultLanguage || 'ru'
 }
 
 export function retrieveTranslation(locale) {
@@ -52,6 +54,7 @@ const prepareLanguage = (lang) => {
 }
 
 export default polyglotI18nProvider((locale) => {
+  if (locale === 'ru') return prepareLanguage(ru)
   // English is bundled
   if (locale === 'en') {
     return prepareLanguage(en)

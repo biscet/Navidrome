@@ -1,5 +1,5 @@
 import { useSelector } from 'react-redux'
-import { Redirect, useLocation } from 'react-router-dom'
+import { Redirect, NavLink, useLocation } from 'react-router-dom'
 import {
   AutocompleteArrayInput,
   AutocompleteInput,
@@ -185,6 +185,7 @@ const randomStartingSeed = Math.random().toString()
 
 const AlbumList = (props) => {
   const { width } = props
+  const translate = useTranslate()
   const albumView = useSelector((state) => state.albumView)
   const [perPage, perPageOptions] = useAlbumsPerPage(width)
   const location = useLocation()
@@ -233,6 +234,17 @@ const AlbumList = (props) => {
 
   return (
     <>
+      <nav className="studio-library-tabs" aria-label="Разделы альбомов">
+        {Object.keys(albumLists).map((type) => (
+          <NavLink
+            key={type}
+            to={`/album/${type}`}
+            isActive={() => albumListType === type}
+          >
+            {translate(`resources.album.lists.${type}`)}
+          </NavLink>
+        ))}
+      </nav>
       <List
         {...props}
         exporter={false}

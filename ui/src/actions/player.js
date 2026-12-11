@@ -9,6 +9,10 @@ export const PLAYER_SET_VOLUME = 'PLAYER_SET_VOLUME'
 export const PLAYER_SET_MODE = 'PLAYER_SET_MODE'
 export const TRANSCODING_SET_PROFILE = 'TRANSCODING_SET_PROFILE'
 export const PLAYER_REFRESH_QUEUE = 'PLAYER_REFRESH_QUEUE'
+export const PLAYER_SET_SHUFFLE = 'PLAYER_SET_SHUFFLE'
+export const PLAYER_SET_REPEAT = 'PLAYER_SET_REPEAT'
+export const PLAYER_MOVE_QUEUED_TRACK = 'PLAYER_MOVE_QUEUED_TRACK'
+export const PLAYER_REMOVE_QUEUED_TRACK = 'PLAYER_REMOVE_QUEUED_TRACK'
 
 export const setTrack = (data) => ({
   type: PLAYER_SET_TRACK,
@@ -60,12 +64,10 @@ export const shuffle = (data) => {
 
 export const shuffleTracks = (data, ids) => {
   const songs = filterSongs(data, ids)
-  const shuffled = shuffle(songs)
-  const firstId = Object.keys(shuffled)[0]
   return {
     type: PLAYER_PLAY_TRACKS,
-    id: firstId,
-    data: shuffled,
+    data: songs,
+    shuffle: true,
   }
 }
 
@@ -113,4 +115,35 @@ export const setTranscodingProfile = (profile) => ({
 export const refreshQueue = (resolvedUrls) => ({
   type: PLAYER_REFRESH_QUEUE,
   data: resolvedUrls,
+})
+
+export const setShuffle = (shuffle) => ({
+  type: PLAYER_SET_SHUFFLE,
+  data: { shuffle },
+})
+
+export const setRepeat = (repeat) => ({
+  type: PLAYER_SET_REPEAT,
+  data: { repeat },
+})
+
+export const moveQueuedTrack = (uuid, beforeUuid) => ({
+  type: PLAYER_MOVE_QUEUED_TRACK,
+  data: { uuid, beforeUuid },
+})
+
+export const removeQueuedTrack = (uuid) => ({
+  type: PLAYER_REMOVE_QUEUED_TRACK,
+  data: { uuid },
+})
+
+export const PLAYER_SET_SMART = 'PLAYER_SET_SMART'
+export const PLAYER_APPEND_SMART = 'PLAYER_APPEND_SMART'
+export const setSmart = (enabled) => ({
+  type: PLAYER_SET_SMART,
+  data: { enabled },
+})
+export const appendSmartTracks = (songs, seedUuid, tailUuid) => ({
+  type: PLAYER_APPEND_SMART,
+  data: { songs, seedUuid, tailUuid },
 })

@@ -28,7 +28,7 @@ import { AlbumDatesField } from './AlbumDatesField.jsx'
 const useStyles = makeStyles(
   (theme) => ({
     root: {
-      margin: '20px',
+      margin: '12px 0 24px',
       display: 'grid',
     },
     tileBar: {
@@ -100,6 +100,8 @@ const useCoverStyles = makeStyles({
     width: '100%',
     aspectRatio: '1',
     overflow: 'hidden',
+    borderRadius: 6,
+    background: '#252527',
   },
   cover: {
     display: 'inline-block',

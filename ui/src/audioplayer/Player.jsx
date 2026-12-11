@@ -13,6 +13,10 @@ import ReactGA from 'react-ga'
 import { GlobalHotKeys } from 'react-hotkeys'
 import ReactJkMusicPlayer from 'navidrome-music-player'
 import 'navidrome-music-player/assets/index.css'
+import MobilePlayer from '../studio/MobilePlayer'
+import NowPlaying from '../studio/NowPlaying'
+import SmartQueue from '../studio/SmartQueue'
+import { usePlayback } from '../studio/PlaybackContext'
 import useCurrentTheme from '../themes/useCurrentTheme'
 import config from '../config'
 import useStyle from './styles'
@@ -47,8 +51,15 @@ const Player = () => {
   const lastPositionMsRef = useRef(0)
   const currentTrackIdRef = useRef(null)
   const stoppedRef = useRef(false)
-  const [audioInstance, setAudioInstance] = useState(null)
-  const isDesktop = useMediaQuery('(min-width:810px)')
+  const playback = usePlayback()
+  const {
+    audio: audioInstance,
+    registerAudio: setAudioInstance,
+    libraryCurrent,
+    externalActive,
+  } = playback
+  const resolvedCurrent = libraryCurrent || playback.current
+  const isDesktop = useMediaQuery('(min-width:960px)')
   const isMobilePlayer =
     /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(
       navigator.userAgent,
@@ -125,12 +136,14 @@ const Player = () => {
     }
   }, [playerState.queue, playerState.savedPlayIndex])
 
-  const visible = authenticated && playerState.queue.length > 0
+  const visible =
+    authenticated && (playerState.queue.length > 0 || externalActive)
+  const transportVisible = visible || (authenticated && playback.remoteSelected)
   const isRadio = playerState.current?.isRadio || false
   const classes = useStyle({
     isRadio,
     visible,
-    enableCoverAnimation: config.enableCoverAnimation,
+    enableCoverAnimation: false,
   })
   const showNotifications = useSelector(
     (state) => state.settings.notifications || false,
@@ -208,6 +221,7 @@ const Player = () => {
       bounds: 'body',
       playMode: playerState.mode,
       mode: 'full',
+      responsive: false,
       loadAudioErrorPlayNext: false,
       autoPlayInitLoadPlayList: true,
       clearPriorAudioLists: false,
@@ -215,10 +229,10 @@ const Player = () => {
       showDownload: false,
       showLyric: true,
       showReload: false,
-      toggleMode: !isDesktop,
+      toggleMode: false,
       glassBg: false,
       showThemeSwitch: false,
-      showMediaSession: true,
+      showMediaSession: false,
       restartCurrentOnPrev: true,
       quietUpdate: true,
       defaultPosition: {
@@ -236,27 +250,27 @@ const Player = () => {
       locale: locale(translate),
       sortableOptions: { delay: 200, delayOnTouchOnly: true },
     }),
-    [gainInfo, isDesktop, playerTheme, translate, playerState.mode],
+    [gainInfo, playerTheme, translate, playerState.mode],
   )
 
   const options = useMemo(() => {
-    const current = playerState.current || {}
     return {
       ...defaultOptions,
       audioLists: playerState.queue.map((item) => item),
+      autoPlayInitLoadPlayList:
+        !externalActive && playerState.autoPlay !== false,
       playIndex: playerState.playIndex,
       autoPlay:
+        !externalActive &&
         playerState.queue.length > 0 &&
         playerState.autoPlay !== false &&
         (playerState.clear || playerState.playIndex === 0),
       clearPriorAudioLists: playerState.clear,
-      extendsContent: (
-        <PlayerToolbar id={current.trackId} isRadio={current.isRadio} />
-      ),
+      extendsContent: null,
       defaultVolume: isMobilePlayer ? 1 : playerState.volume,
-      showMediaSession: !current.isRadio,
+      showMediaSession: false,
     }
-  }, [playerState, defaultOptions, isMobilePlayer])
+  }, [playerState, defaultOptions, isMobilePlayer, externalActive])
 
   const onAudioListsChange = useCallback(
     (_, audioLists, audioInfo) => dispatch(syncQueue(audioInfo, audioLists)),
@@ -373,13 +387,17 @@ const Player = () => {
 
   const onAudioError = useCallback(
     (error, currentPlayId, audioLists, audioInfo) => {
+      // A failed occurrence never reaches onAudioPlay. Keep the visible
+      // selection on the occurrence the engine actually attempted to load.
+      const currentIdx = playerState.queue.findIndex(
+        (item) => item.uuid === audioInfo?.uuid,
+      )
+      if (currentIdx >= 0) dispatch(currentPlaying(audioInfo))
+
       // Invalidate all cached decisions — token may be stale
       decisionService.invalidateAll()
 
       // Pre-fetch decisions for upcoming songs with fresh tokens
-      const currentIdx = playerState.queue.findIndex(
-        (item) => item.uuid === currentPlayId,
-      )
       if (currentIdx >= 0) {
         const nextSongIds = playerState.queue
           .slice(currentIdx + 1, currentIdx + 4)
@@ -390,7 +408,7 @@ const Player = () => {
         }
       }
     },
-    [playerState.queue],
+    [dispatch, playerState.queue],
   )
 
   const onBeforeDestroy = useCallback(() => {
@@ -414,8 +432,18 @@ const Player = () => {
   }
 
   const handlers = useMemo(
-    () => keyHandlers(audioInstance, playerState),
-    [audioInstance, playerState],
+    () =>
+      externalActive || (audioInstance && playerState.queue.length)
+        ? keyHandlers(
+            audioInstance,
+            {
+              ...playerState,
+              current: resolvedCurrent,
+            },
+            playback,
+          )
+        : {},
+    [audioInstance, playerState, resolvedCurrent, externalActive, playback],
   )
 
   useEffect(() => {
@@ -455,22 +483,27 @@ const Player = () => {
 
   return (
     <ThemeProvider theme={createMuiTheme(theme)}>
-      <ReactJkMusicPlayer
-        {...options}
-        className={classes.player}
-        onAudioListsChange={onAudioListsChange}
-        onAudioVolumeChange={onAudioVolumeChange}
-        onAudioProgress={onAudioProgress}
-        onAudioPlay={onAudioPlay}
-        onAudioPlayTrackChange={onAudioPlayTrackChange}
-        onAudioPause={onAudioPause}
-        onPlayModeChange={(mode) => dispatch(setPlayMode(mode))}
-        onAudioEnded={onAudioEnded}
-        onCoverClick={onCoverClick}
-        onAudioError={onAudioError}
-        onBeforeDestroy={onBeforeDestroy}
-        getAudioInstance={setAudioInstance}
-      />
+      <div className="music-player-engine" aria-hidden="true">
+        <ReactJkMusicPlayer
+          {...options}
+          className={`${classes.player} music-player-engine`}
+          onAudioListsChange={onAudioListsChange}
+          onAudioVolumeChange={onAudioVolumeChange}
+          onAudioProgress={onAudioProgress}
+          onAudioPlay={onAudioPlay}
+          onAudioPlayTrackChange={onAudioPlayTrackChange}
+          onAudioPause={onAudioPause}
+          onPlayModeChange={(mode) => dispatch(setPlayMode(mode))}
+          onAudioEnded={onAudioEnded}
+          onCoverClick={onCoverClick}
+          onAudioError={onAudioError}
+          onBeforeDestroy={onBeforeDestroy}
+          getAudioInstance={setAudioInstance}
+        />
+      </div>
+      {!isDesktop && <MobilePlayer visible={transportVisible} />}
+      <NowPlaying visible={transportVisible} />
+      {visible && <SmartQueue />}
       <GlobalHotKeys handlers={handlers} keyMap={keyMap} allowChanges />
     </ThemeProvider>
   )

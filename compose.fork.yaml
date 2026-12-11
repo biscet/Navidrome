@@ -1,0 +1,60 @@
+services:
+  navidrome:
+    build:
+      context: .
+      dockerfile: deploy/Dockerfile
+    ports:
+      - "${STUDIO_BIND:-127.0.0.1}:${STUDIO_PORT:-4533}:4533"
+    volumes:
+      - data:/data
+      - "${MUSIC_DIR:-./music}:/music:ro"
+      - discovery-cache:/discovery-cache
+    environment:
+      ND_MUSICFOLDER: /music
+      ND_DATAFOLDER: /data
+      ND_ENABLEINSIGHTSCOLLECTOR: "false"
+      ND_LYRICSPRIORITY: ".lrc,nd-lyrics,.txt,embedded"
+      ND_SCANNER_SCHEDULE: "@every 1m"
+      ND_SCANNER_WATCHERWAIT: 30s
+      DISCOVERY_CACHE: /discovery-cache
+      DISCOVERY_WORKER_URL: "${DISCOVERY_WORKER_URL:-http://127.0.0.1:9471}"
+      DISCOVERY_WORKER_TOKEN: "${DISCOVERY_WORKER_TOKEN:-}"
+      DISCOVERY_LASTFM_API_KEY: "${DISCOVERY_LASTFM_API_KEY:-}"
+      DISCOVERY_LISTENBRAINZ_ENABLED: "${DISCOVERY_LISTENBRAINZ_ENABLED:-1}"
+      DISCOVERY_SPOTIFY_CLIENT_ID: "${DISCOVERY_SPOTIFY_CLIENT_ID:-}"
+      DISCOVERY_SPOTIFY_CLIENT_SECRET: "${DISCOVERY_SPOTIFY_CLIENT_SECRET:-}"
+      DISCOVERY_SPOTIFY_ORIGINS: "${DISCOVERY_SPOTIFY_ORIGINS:-}"
+    restart: unless-stopped
+
+  discovery:
+    profiles: [discovery]
+    build: ./discovery
+    network_mode: "service:navidrome"
+    volumes:
+      - discovery-models:/models
+    environment:
+      DISCOVERY_MODEL_CACHE: /models
+      DISCOVERY_WORKER_TOKEN: "${DISCOVERY_WORKER_TOKEN:-}"
+      DISCOVERY_ENABLE_MUQ: "${DISCOVERY_ENABLE_MUQ:-0}"
+      DISCOVERY_TORCH_THREADS: "${DISCOVERY_TORCH_THREADS:-4}"
+    restart: unless-stopped
+
+  lyrics:
+    profiles: [tools]
+    build: ./contrib/lyrics-sync
+    depends_on: [navidrome]
+    ports:
+      - "127.0.0.1:${LYRICS_PORT:-4590}:8080"
+    volumes:
+      - data:/data
+      - "${MUSIC_DIR:-./music}:/music"
+    environment:
+      NAVIDROME_DB_PATH: /data/navidrome.db
+      HOME: /tmp/spotdl-home
+      XDG_CONFIG_HOME: /tmp/spotdl-config
+    restart: unless-stopped
+
+volumes:
+  data:
+  discovery-cache:
+  discovery-models:

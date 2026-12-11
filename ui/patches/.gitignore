@@ -1,0 +1,2 @@
+# The repository ignores navidrome-* build artifacts; these are source patches.
+!*.patch

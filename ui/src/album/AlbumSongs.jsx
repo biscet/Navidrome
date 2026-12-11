@@ -2,18 +2,15 @@ import React, { useMemo } from 'react'
 import {
   BulkActionsToolbar,
   FunctionField,
-  ListToolbar,
   NumberField,
   TextField,
   useListContext,
   useVersion,
 } from 'react-admin'
 import clsx from 'clsx'
-import { useDispatch } from 'react-redux'
 import { Card, useMediaQuery } from '@material-ui/core'
 import { makeStyles } from '@material-ui/core/styles'
 import FavoriteBorderIcon from '@material-ui/icons/FavoriteBorder'
-import { playTracks } from '../actions'
 import {
   ArtistLinkField,
   DateField,
@@ -26,6 +23,7 @@ import {
   SongDatagrid,
   SongInfo,
   SongTitleField,
+  ToggleFieldsMenu,
   useResourceRefresh,
   useSelectedFields,
 } from '../common'
@@ -91,7 +89,6 @@ const AlbumSongs = (props) => {
   const { data, ids } = props
   const isDesktop = useMediaQuery((theme) => theme.breakpoints.up('md'))
   const classes = useStyles({ isDesktop })
-  const dispatch = useDispatch()
   const version = useVersion()
   useResourceRefresh('song', 'album')
 
@@ -152,6 +149,8 @@ const AlbumSongs = (props) => {
     omittedColumns: ['title'],
     defaultOff: [
       'composer',
+      'quality',
+      'rating',
       'channels',
       'bpm',
       'year',
@@ -169,14 +168,14 @@ const AlbumSongs = (props) => {
 
   return (
     <>
-      <ListToolbar
-        classes={{ toolbar: classes.toolbar }}
-        actions={props.actions}
-        {...props}
-      />
+      {isDesktop && (
+        <div className="music-detail-track-toolbar">
+          <ToggleFieldsMenu resource="albumSong" />
+        </div>
+      )}
       <div className={classes.main}>
         <Card
-          className={clsx(classes.content, {
+          className={clsx(classes.content, 'music-detail-song-table', {
             [classes.bulkActionsDisplayed]: props.selectedIds.length > 0,
           })}
           key={version}
@@ -185,8 +184,12 @@ const AlbumSongs = (props) => {
             <SongBulkActions />
           </BulkActionsToolbar>
           <SongDatagrid
-            rowClick={(id) => dispatch(playTracks(data, ids, id))}
             {...props}
+            playbackSource={{
+              resource: 'song',
+              filter: { album_id: props.album.id },
+              sort: { field: 'album', order: 'ASC' },
+            }}
             hasBulkActions={true}
             showDiscSubtitles={true}
             contextAlwaysVisible={!isDesktop}
@@ -217,7 +220,7 @@ const AlbumSongs = (props) => {
 const SanitizedAlbumSongs = (props) => {
   removeAlbumCommentsFromSongs(props)
   const { loaded, loading, total, ...rest } = useListContext(props)
-  return <>{loaded && <AlbumSongs {...rest} actions={props.actions} />}</>
+  return <>{loaded && <AlbumSongs {...rest} album={props.album} />}</>
 }
 
 export default SanitizedAlbumSongs

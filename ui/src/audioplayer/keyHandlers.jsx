@@ -1,4 +1,20 @@
-const keyHandlers = (audioInstance, playerState) => {
+const keyHandlers = (audioInstance, playerState, playback) => {
+  if (playback?.externalActive) {
+    const ignore = (event) => {
+      if (!event?.metaKey) event?.preventDefault?.()
+    }
+    return {
+      TOGGLE_PLAY: (event) => {
+        event.preventDefault()
+        playback.toggle()
+      },
+      VOL_UP: () => playback.volume(Math.min(1, playback.media.volume + 0.1)),
+      VOL_DOWN: () => playback.volume(Math.max(0, playback.media.volume - 0.1)),
+      PREV_SONG: ignore,
+      NEXT_SONG: ignore,
+      CURRENT_SONG: ignore,
+    }
+  }
   const nextSong = () => {
     const idx = playerState.queue.findIndex(
       (item) => item.uuid === playerState.current.uuid,
@@ -19,9 +35,11 @@ const keyHandlers = (audioInstance, playerState) => {
       audioInstance && audioInstance.togglePlay()
     },
     VOL_UP: () =>
-      (audioInstance.volume = Math.min(1, audioInstance.volume + 0.1)),
+      playback.volume(
+        Math.min(1, (playback.media?.volume ?? 0.5) + 0.1),
+      ),
     VOL_DOWN: () =>
-      (audioInstance.volume = Math.max(0, audioInstance.volume - 0.1)),
+      playback.volume(Math.max(0, (playback.media?.volume ?? 0.5) - 0.1)),
     PREV_SONG: (e) => {
       if (!e.metaKey && prevSong()) audioInstance && audioInstance.playPrev()
     },

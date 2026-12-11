@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { useState, useContext } from 'react'
 import PropTypes from 'prop-types'
 import { useDispatch } from 'react-redux'
 import {
@@ -9,7 +9,7 @@ import {
 } from 'react-admin'
 import { IconButton, Menu, MenuItem } from '@material-ui/core'
 import { makeStyles } from '@material-ui/core/styles'
-import MoreVertIcon from '@material-ui/icons/MoreVert'
+import MoreHorizIcon from '@material-ui/icons/MoreHoriz'
 import { MdQuestionMark } from 'react-icons/md'
 import clsx from 'clsx'
 import {
@@ -27,6 +27,7 @@ import config from '../config'
 import { playSimilar } from './playbackActions.js'
 import { formatBytes } from '../utils'
 import { useRedirect } from 'react-admin'
+import { SongSelectionContext } from './SongSelectionContext'
 
 const useStyles = makeStyles({
   noWrap: {
@@ -42,11 +43,15 @@ const MoreButton = ({ record, onClick, info }) => {
       }
     : onClick
   return (
-    <IconButton onClick={handleClick} size={'small'}>
+    <IconButton
+      aria-label={`Действия: ${record.title || 'Трек'}`}
+      onClick={handleClick}
+      size={'small'}
+    >
       {record?.missing ? (
         <MdQuestionMark fontSize={'large'} />
       ) : (
-        <MoreVertIcon fontSize={'small'} />
+        <MoreHorizIcon fontSize={'small'} />
       )}
     </IconButton>
   )
@@ -70,12 +75,21 @@ export const SongContextMenu = ({
   const [playlistsLoaded, setPlaylistsLoaded] = useState(false)
   const { permissions } = usePermissions()
   const redirect = useRedirect()
+  const selection = useContext(SongSelectionContext)
 
   const options = {
+    selectSongs: {
+      enabled: !!selection?.enableSelection,
+      label: 'Выбрать песни',
+      action: (record) => selection.enableSelection(record.id),
+    },
     playNow: {
       enabled: true,
       label: translate('resources.song.actions.playNow'),
-      action: (record) => dispatch(setTrack(record)),
+      action: (record) =>
+        selection?.playSource
+          ? selection.playSource(record.id)
+          : dispatch(setTrack(record)),
     },
     playNext: {
       enabled: true,
@@ -197,7 +211,7 @@ export const SongContextMenu = ({
 
   const handleItemClick = (e) => {
     e.preventDefault()
-    const key = e.target.getAttribute('value')
+    const key = e.currentTarget.getAttribute('value')
     const action = options[key].action
 
     if (key === 'showInPlaylist') {
@@ -239,7 +253,7 @@ export const SongContextMenu = ({
   const present = !record.missing
 
   return (
-    <span className={clsx(classes.noWrap, className)}>
+    <span className={clsx(classes.noWrap, className, 'music-song-menu')}>
       <LoveButton
         record={record}
         resource={resource}

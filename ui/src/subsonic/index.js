@@ -121,8 +121,8 @@ const getAlbumInfo = (id) => {
   return httpClient(url('getAlbumInfo', id))
 }
 
-const getSimilarSongs2 = (id, count = 100) => {
-  return httpClient(url('getSimilarSongs2', id, { count }))
+const getSimilarSongs2 = (id, count = 100, options) => {
+  return httpClient(url('getSimilarSongs2', id, { count }), options)
 }
 
 const getTopSongs = (artist, count = 50) => {

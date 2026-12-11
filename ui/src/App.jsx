@@ -44,6 +44,9 @@ import SharePlayer from './share/SharePlayer'
 import { HTML5Backend } from 'react-dnd-html5-backend'
 import { DndProvider } from 'react-dnd'
 import missing from './missing/index.js'
+import LibraryHome from './studio/LibraryHome'
+import { PlaybackProvider } from './studio/PlaybackContext'
+import { devicesReducer } from './playback/reducer'
 
 const history = createHashHistory()
 
@@ -74,12 +77,15 @@ const adminStore = createAdminStore({
     settings: settingsReducer,
     replayGain: replayGainReducer,
     transcoding: transcodingReducer,
+    playbackBridge: devicesReducer,
   },
 })
 
 const App = () => (
   <Provider store={adminStore}>
-    <Admin />
+    <PlaybackProvider>
+      <Admin />
+    </PlaybackProvider>
   </Provider>
 )
 
@@ -89,6 +95,7 @@ const Admin = (props) => {
   return (
     <RAAdmin
       disableTelemetry
+      dashboard={LibraryHome}
       dataProvider={dataProvider}
       authProvider={authProvider}
       i18nProvider={i18nProvider}
@@ -165,7 +172,8 @@ const Admin = (props) => {
 }
 
 const AppWithHotkeys = () => {
-  let language = localStorage.getItem('locale') || 'en'
+  let language =
+    localStorage.getItem('locale') || config.defaultLanguage || 'ru'
   document.documentElement.lang = language
   if (config.enableSharing && shareInfo) {
     return <SharePlayer />

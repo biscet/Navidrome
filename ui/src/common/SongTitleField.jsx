@@ -1,94 +1,65 @@
-import { makeStyles } from '@material-ui/core/styles'
-import React from 'react'
-import PropTypes from 'prop-types'
+import { useContext, useState } from 'react'
 import { useSelector } from 'react-redux'
-import { FunctionField } from 'react-admin'
-import { useTheme } from '@material-ui/core/styles'
-import PlayingLight from '../icons/playing-light.gif'
-import PlayingDark from '../icons/playing-dark.gif'
-import PausedLight from '../icons/paused-light.png'
-import PausedDark from '../icons/paused-dark.png'
+import { LuDisc3, LuPlay, LuPause, LuAudioLines } from 'react-icons/lu'
+import subsonic from '../subsonic'
+import { SongSelectionContext } from './SongSelectionContext'
 
-const useStyles = makeStyles({
-  icon: {
-    width: '32px',
-    height: '32px',
-    verticalAlign: 'text-top',
-    marginLeft: '-8px',
-    marginTop: '-7px',
-    paddingRight: '3px',
-  },
-  text: {
-    verticalAlign: 'text-top',
-  },
-  subtitle: {
-    opacity: 0.5,
-  },
-})
-
-export const SongTitleField = ({ showTrackNumbers, ...props }) => {
-  const theme = useTheme()
-  const classes = useStyles()
-  const { record } = props
-  const currentTrack = useSelector((state) => state?.player?.current || {})
-  const currentId = currentTrack.trackId
-  const paused = currentTrack.paused
-  const isCurrent =
-    currentId && (currentId === record.id || currentId === record.mediaFileId)
-
-  const subtitle = record?.tags?.['subtitle']
-
-  const trackName = (r) => {
-    const name = r.title
-    if (r.trackNumber && showTrackNumbers) {
-      return r.trackNumber.toString().padStart(2, '0') + ' ' + name
-    }
-    if (subtitle) {
-      return (
-        <>
-          {name}
-          <span className={classes.subtitle}>{' (' + subtitle + ')'}</span>
-        </>
-      )
-    }
-    return name
-  }
-
-  const Icon = () => {
-    let icon
-    if (paused) {
-      icon = theme.palette.type === 'light' ? PausedLight : PausedDark
-    } else {
-      icon = theme.palette.type === 'light' ? PlayingLight : PlayingDark
-    }
-    return (
-      <img
-        src={icon}
-        className={classes.icon}
-        alt={paused ? 'paused' : 'playing'}
-      />
-    )
-  }
-
+export function SongArtwork({ record }) {
+  const [failed, setFailed] = useState('')
+  const id = record.mediaFileId || record.id
   return (
-    <>
-      {isCurrent && <Icon />}
-      <FunctionField
-        {...props}
-        source="title"
-        render={trackName}
-        className={classes.text}
-      />
-    </>
+    <span className="music-song-artwork">
+      {record.album && failed !== id ? (
+        <img
+          loading="lazy"
+          src={subsonic.getCoverArtUrl({ ...record, id }, 80, true)}
+          alt=""
+          onError={() => setFailed(id)}
+        />
+      ) : (
+        <LuDisc3 />
+      )}
+    </span>
   )
 }
 
-SongTitleField.propTypes = {
-  record: PropTypes.object,
-  showTrackNumbers: PropTypes.bool,
-}
-
-SongTitleField.defaultProps = {
-  record: {},
-  showTrackNumbers: false,
+export const SongTitleField = ({
+  record = {},
+  showTrackNumbers = false,
+  showArtwork = false,
+}) => {
+  const selection = useContext(SongSelectionContext)
+  const current = useSelector((state) => state?.player?.current || {})
+  const isCurrent =
+    current.trackId &&
+    (current.trackId === record.id || current.trackId === record.mediaFileId)
+  const Icon = isCurrent ? (current.paused ? LuPause : LuAudioLines) : LuPlay
+  const subtitle = record.tags?.subtitle
+  return (
+    <div className={`music-song-title ${isCurrent ? 'is-current' : ''}`}>
+      <span
+        className={`music-song-leading ${showArtwork ? 'has-artwork' : ''}`}
+      >
+        {showArtwork && <SongArtwork record={record} />}
+        {showTrackNumbers && (
+          <span className="music-song-number">{record.trackNumber}</span>
+        )}
+        <button
+          className="music-song-play"
+          aria-label={`Слушать ${record.title}`}
+          disabled={record.missing || !selection?.playSource}
+          onClick={(event) => {
+            event.stopPropagation()
+            selection?.playSource(record.id)
+          }}
+        >
+          <Icon />
+        </button>
+      </span>
+      <span className="music-song-name" title={record.title}>
+        {record.title}
+        {subtitle && <small> ({subtitle})</small>}
+      </span>
+    </div>
+  )
 }

@@ -1,0 +1,58 @@
+.discovery-search-motion {
+  position: relative;
+  flex: 1 1 0;
+  width: 100%;
+  min-width: 0;
+  min-height: 220px;
+  overflow: hidden;
+  color: #ed9aab;
+  pointer-events: none;
+  contain: layout paint;
+}
+
+.discovery-motion-canvas,
+.discovery-motion-fallback {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.discovery-motion-fallback path {
+  stroke: currentColor;
+  stroke-width: 1.2;
+  stroke-linecap: round;
+  stroke-dasharray: 1 5;
+  opacity: 0.65;
+}
+
+.discovery-motion-fallback path:nth-child(2) {
+  opacity: 0.35;
+}
+
+.discovery-motion-completed {
+  color: #57dad3;
+  clip-path: inset(0 calc(100% - var(--discovery-progress, 0%)) 0 0);
+  transition: clip-path 360ms ease-out;
+}
+
+.discovery-search-motion[data-renderer='canvas'] .discovery-motion-fallback {
+  display: none;
+}
+
+.discovery-motion-accessible {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (max-width: 600px) {
+  .discovery-search-motion {
+    min-height: 200px;
+  }
+}

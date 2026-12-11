@@ -12,8 +12,6 @@ import clsx from 'clsx'
 import {
   playNext,
   addTracks,
-  playTracks,
-  shuffleTracks,
   openAddToPlaylist,
   openDownloadMenu,
   openExtendedInfoDialog,
@@ -24,6 +22,7 @@ import {
 import { LoveButton } from './LoveButton'
 import config from '../config'
 import { formatBytes } from '../utils'
+import { useSourcePlayback } from './useSourcePlayback'
 
 const useStyles = makeStyles({
   noWrap: {
@@ -69,13 +68,18 @@ const ContextMenu = ({
   const translate = useTranslate()
   const notify = useNotify()
   const [anchorEl, setAnchorEl] = useState(null)
+  const playSource = useSourcePlayback({
+    resource: 'song',
+    sort: songQueryParams.sort,
+    filter: songQueryParams.filter,
+  })
 
   const options = {
     play: {
       enabled: true,
-      needData: true,
+      needData: false,
       label: translate('resources.album.actions.playAll'),
-      action: (data, ids) => dispatch(playTracks(data, ids)),
+      action: () => playSource(),
     },
     playNext: {
       enabled: true,
@@ -91,9 +95,9 @@ const ContextMenu = ({
     },
     shuffle: {
       enabled: true,
-      needData: true,
+      needData: false,
       label: translate('resources.album.actions.shuffle'),
-      action: (data, ids) => dispatch(shuffleTracks(data, ids)),
+      action: () => playSource(undefined, { shuffle: true }),
     },
     addToPlaylist: {
       enabled: true,
@@ -158,7 +162,7 @@ const ContextMenu = ({
 
   const handleItemClick = (e) => {
     setAnchorEl(null)
-    const key = e.target.getAttribute('value')
+    const key = e.currentTarget.getAttribute('value')
     if (options[key].needData) {
       dataProvider
         .getList('song', songQueryParams)
@@ -227,7 +231,7 @@ export const AlbumContextMenu = (props) =>
       {...props}
       resource={'album'}
       songQueryParams={{
-        pagination: { page: 1, perPage: -1 },
+        pagination: { page: 1, perPage: 0 },
         sort: { field: 'album', order: 'ASC' },
         filter: {
           album_id: props.record.id,
@@ -257,7 +261,7 @@ export const ArtistContextMenu = (props) =>
       hideInfo={true}
       resource={'artist'}
       songQueryParams={{
-        pagination: { page: 1, perPage: 200 },
+        pagination: { page: 1, perPage: 0 },
         sort: {
           field: 'album',
           order: 'ASC',

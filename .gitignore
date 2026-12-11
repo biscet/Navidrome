@@ -40,3 +40,14 @@ openspec/
 .agents
 go.work*
 .worktrees/
+
+# Local Studio settings, music and generated state
+.env
+.env.*
+!.env.example
+/work/
+__pycache__/
+*.pyc
+*.sqlite
+*.sqlite3
+.envrc.local

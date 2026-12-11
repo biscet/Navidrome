@@ -5,7 +5,8 @@ import {
   useNotify,
   useQueryWithStore,
 } from 'react-admin'
-import { useHistory } from 'react-router-dom'
+import { NavLink, useHistory } from 'react-router-dom'
+import { LuListMusic } from 'react-icons/lu'
 import QueueMusicIcon from '@material-ui/icons/QueueMusic'
 import { Typography } from '@material-ui/core'
 import QueueMusicOutlinedIcon from '@material-ui/icons/QueueMusicOutlined'
@@ -16,7 +17,7 @@ import { canChangeTracks, OverflowTooltip } from '../common'
 import { DraggableTypes } from '../consts'
 import config from '../config'
 
-const PlaylistMenuItemLink = ({ pls, sidebarIsOpen }) => {
+const PlaylistMenuItemLink = ({ pls, sidebarIsOpen, compact }) => {
   const dataProvider = useDataProvider()
   const notify = useNotify()
 
@@ -35,6 +36,20 @@ const PlaylistMenuItemLink = ({ pls, sidebarIsOpen }) => {
         }),
   }))
 
+  if (compact)
+    return (
+      <NavLink
+        to={`/playlist/${pls.id}/show`}
+        className="studio-nav-link studio-playlist-link"
+        activeClassName="is-active"
+        title={pls.name}
+        ref={dropRef}
+      >
+        <LuListMusic aria-hidden="true" />
+        <span>{pls.name}</span>
+      </NavLink>
+    )
+
   return (
     <MenuItemLink
       to={`/playlist/${pls.id}/show`}
@@ -51,7 +66,13 @@ const PlaylistMenuItemLink = ({ pls, sidebarIsOpen }) => {
   )
 }
 
-const PlaylistsSubMenu = ({ state, setState, sidebarIsOpen, dense }) => {
+const PlaylistsSubMenu = ({
+  state,
+  setState,
+  sidebarIsOpen,
+  dense,
+  compact,
+}) => {
   const history = useHistory()
   const { data, loaded } = useQueryWithStore({
     type: 'getList',
@@ -72,6 +93,7 @@ const PlaylistsSubMenu = ({ state, setState, sidebarIsOpen, dense }) => {
   const renderPlaylistMenuItemLink = (pls) => (
     <PlaylistMenuItemLink
       pls={pls}
+      compact={compact}
       sidebarIsOpen={sidebarIsOpen}
       key={pls.id}
     />
@@ -97,6 +119,19 @@ const PlaylistsSubMenu = ({ state, setState, sidebarIsOpen, dense }) => {
     () => history.push('/playlist'),
     [history],
   )
+
+  if (compact)
+    return (
+      <>
+        {myPlaylists.map(renderPlaylistMenuItemLink)}
+        {sharedPlaylists.length > 0 && (
+          <>
+            <div className="music-nav-shared-label">Общие</div>
+            {sharedPlaylists.map(renderPlaylistMenuItemLink)}
+          </>
+        )}
+      </>
+    )
 
   return (
     <>

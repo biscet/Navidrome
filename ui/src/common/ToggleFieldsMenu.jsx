@@ -4,7 +4,7 @@ import IconButton from '@material-ui/core/IconButton'
 import Menu from '@material-ui/core/Menu'
 import MenuItem from '@material-ui/core/MenuItem'
 import { makeStyles, Typography } from '@material-ui/core'
-import MoreVertIcon from '@material-ui/icons/MoreVert'
+import { LuColumns3 } from 'react-icons/lu'
 import Checkbox from '@material-ui/core/Checkbox'
 import { useDispatch, useSelector } from 'react-redux'
 import { useTranslate } from 'react-admin'
@@ -13,7 +13,8 @@ import { setToggleableFields } from '../actions'
 const useStyles = makeStyles({
   menuIcon: {
     position: 'relative',
-    top: '-0.5em',
+    display: 'flex',
+    alignItems: 'center',
   },
   menu: {
     width: '24ch',
@@ -29,6 +30,7 @@ const useStyles = makeStyles({
 
 export const ToggleFieldsMenu = ({
   resource,
+  preferenceKey = resource,
   topbarComponent: TopBarComponent,
   hideColumns,
 }) => {
@@ -36,10 +38,10 @@ export const ToggleFieldsMenu = ({
   const dispatch = useDispatch()
   const translate = useTranslate()
   const toggleableColumns = useSelector(
-    (state) => state.settings.toggleableFields[resource],
+    (state) => state.settings.toggleableFields[preferenceKey],
   )
   const omittedColumns =
-    useSelector((state) => state.settings.omittedFields[resource]) || []
+    useSelector((state) => state.settings.omittedFields[preferenceKey]) || []
 
   const classes = useStyles()
   const open = Boolean(anchorEl)
@@ -54,7 +56,7 @@ export const ToggleFieldsMenu = ({
   const handleClick = (selectedColumn) => {
     dispatch(
       setToggleableFields({
-        [resource]: {
+        [preferenceKey]: {
           ...toggleableColumns,
           [selectedColumn]: !toggleableColumns[selectedColumn],
         },
@@ -65,12 +67,13 @@ export const ToggleFieldsMenu = ({
   return (
     <div className={classes.menuIcon}>
       <IconButton
-        aria-label="more"
+        aria-label="Колонки"
+        title="Колонки"
         aria-controls="long-menu"
         aria-haspopup="true"
         onClick={handleOpen}
       >
-        <MoreVertIcon />
+        <LuColumns3 size={18} />
       </IconButton>
       <Menu
         id="long-menu"

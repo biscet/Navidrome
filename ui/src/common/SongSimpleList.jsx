@@ -1,4 +1,4 @@
-import React from 'react'
+import React, { useState } from 'react'
 import PropTypes from 'prop-types'
 import List from '@material-ui/core/List'
 import ListItem from '@material-ui/core/ListItem'
@@ -6,11 +6,15 @@ import ListItemIcon from '@material-ui/core/ListItemIcon'
 import ListItemSecondaryAction from '@material-ui/core/ListItemSecondaryAction'
 import ListItemText from '@material-ui/core/ListItemText'
 import { makeStyles } from '@material-ui/core/styles'
-import { sanitizeListRestProps } from 'react-admin'
+import { sanitizeListRestProps, useListContext } from 'react-admin'
+import { Checkbox } from '@material-ui/core'
 import { DurationField, SongContextMenu, RatingField } from './index'
-import { setTrack } from '../actions'
-import { useDispatch } from 'react-redux'
 import config from '../config'
+import { useSourcePlayback } from './useSourcePlayback'
+import { SongSelectionContext } from './SongSelectionContext'
+import { SongSelectionBar } from './SongSelectionBar'
+import { SongArtwork } from './SongTitleField'
+import './library.css'
 
 const useStyles = makeStyles(
   {
@@ -61,18 +65,72 @@ export const SongSimpleList = ({
   onToggleItem,
   selectedIds,
   total,
+  playbackSource,
+  smartFromTrack = false,
   ...rest
 }) => {
-  const dispatch = useDispatch()
   const classes = useStyles({ classes: classesOverride })
+  const context = useListContext(rest)
+  const [selectionMode, setSelectionMode] = useState(false)
+  const selecting = hasBulkActions && (selectionMode || selectedIds.length > 0)
+  const playSource = useSourcePlayback(
+    playbackSource || {
+      resource: context.resource,
+      sort: context.currentSort,
+      filter: context.filterValues,
+      smartFromTrack,
+    },
+  )
+  const enableSelection =
+    hasBulkActions && context.onSelect
+      ? (id) => {
+          setSelectionMode(true)
+          context.onSelect([id])
+        }
+      : null
   return (
     (loading || total > 0) && (
-      <List className={className} {...sanitizeListRestProps(rest)}>
-        {ids.map(
-          (id) =>
-            data[id] && (
-              <span key={id} onClick={() => dispatch(setTrack(data[id]))}>
-                <ListItem className={classes.listItem} button={true}>
+      <SongSelectionContext.Provider value={{ enableSelection, playSource }}>
+        {enableSelection && (
+          <SongSelectionBar
+            selecting={selecting}
+            selectedIds={selectedIds}
+            ids={ids}
+            data={data}
+            total={total}
+            onSelect={context.onSelect}
+            onStart={() => setSelectionMode(true)}
+            onFinish={() => {
+              setSelectionMode(false)
+              context.onSelect([])
+            }}
+          />
+        )}
+        <List
+          className={`music-track-mobile ${className || ''}`}
+          {...sanitizeListRestProps(rest)}
+        >
+          {ids.map(
+            (id) =>
+              data[id] && (
+                <ListItem
+                  key={id}
+                  className={classes.listItem}
+                  button={true}
+                  disabled={data[id].missing}
+                  selected={!!selecting && selectedIds.includes(id)}
+                  onClick={() =>
+                    selecting ? onToggleItem(id) : playSource(id)
+                  }
+                >
+                  {selecting && (
+                    <Checkbox
+                      checked={selectedIds.includes(id)}
+                      tabIndex={-1}
+                      inputProps={{ 'aria-label': `Выбрать ${data[id].title}` }}
+                    />
+                  )}
+                  {!selecting && <SongArtwork record={data[id]} />}
                   <ListItemText
                     primary={
                       <div className={classes.title}>{data[id].title}</div>
@@ -101,16 +159,19 @@ export const SongSimpleList = ({
                       </>
                     }
                   />
-                  <ListItemSecondaryAction className={classes.rightIcon}>
+                  <ListItemSecondaryAction
+                    className={classes.rightIcon}
+                    onClick={(event) => event.stopPropagation()}
+                  >
                     <ListItemIcon>
                       <SongContextMenu record={data[id]} visible={true} />
                     </ListItemIcon>
                   </ListItemSecondaryAction>
                 </ListItem>
-              </span>
-            ),
-        )}
-      </List>
+              ),
+          )}
+        </List>
+      </SongSelectionContext.Provider>
     )
   )
 }

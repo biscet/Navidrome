@@ -1,0 +1,238 @@
+diff --git a/node_modules/navidrome-music-player/es/index.js b/node_modules/navidrome-music-player/es/index.js
+--- a/node_modules/navidrome-music-player/es/index.js
++++ b/node_modules/navidrome-music-player/es/index.js
+@@ -291,7 +291,8 @@
+           canPlay: false,
+           loadedProgress: 0,
+           playIndex: playIndex,
+-          isAutoPlayWhenUserClicked: true
++          isAutoPlayWhenUserClicked: true,
++          userPaused: false
+         }, function () {
+           _this.lyric && _this.lyric.stop();
+           _this.audio.load();
+@@ -617,7 +618,8 @@
+         // Currently playing track or in the middle of fading in
+         if (!isCurrentlyFading && _this.state.playing || currentVolumeFade === VOLUME_FADE.IN) {
+           _this.setState({
+-            currentVolumeFade: VOLUME_FADE.OUT
++            currentVolumeFade: VOLUME_FADE.OUT,
++            userPaused: true
+           });
+           // Fade in from current volume to 0
+           var _adjustVolume = adjustVolume(_this.audio, _this.audio.volume, 0, {
+@@ -662,7 +664,8 @@
+           _this.setState({
+             currentVolumeFadeInterval: fadeInInterval,
+             updateIntervalEndVolume: _updateIntervalEndVolume,
+-            isAutoPlayWhenUserClicked: true
++            isAutoPlayWhenUserClicked: true,
++          userPaused: false
+           }, function () {
+             if (fadeInInterval) {
+               _this.audio.volume = startVolume;
+@@ -1054,7 +1057,7 @@
+       var _this$state11 = _this.state,
+         playId = _this$state11.playId,
+         musicSrc = _this$state11.musicSrc;
+-      if (!nextProps.quietUpdate || !Array.isArray(nextProps.audioLists)) {
++      if (!nextProps.quietUpdate || !Array.isArray(nextProps.audioLists) || !_this.state.musicSrc) {
+         return false;
+       }
+       // Find the currently playing audio in the internal list to get its uuid
+@@ -1063,7 +1066,7 @@
+       });
+       var currentUuid = currentAudio && currentAudio.uuid;
+       return playId && nextProps.audioLists.some(function (newAudioInfo) {
+-        return newAudioInfo[PLAYER_KEY] === playId || newAudioInfo.musicSrc === musicSrc || currentUuid && newAudioInfo.uuid === currentUuid;
++        return currentUuid ? newAudioInfo.uuid === currentUuid : newAudioInfo[PLAYER_KEY] === playId || newAudioInfo.musicSrc === musicSrc;
+       });
+     });
+     _defineProperty(_this, "play", function () {
+@@ -1191,7 +1194,7 @@
+         audioLists = _nextProps$audioLists === void 0 ? [] : _nextProps$audioLists;
+       var _audioLists = audioLists.map(function (info) {
+         var prevAudioBeforeUpdate = nextProps.quietUpdate && _this.state.audioLists.find(function (prev) {
+-          return prev.musicSrc === info.musicSrc || info.uuid && prev.uuid === info.uuid;
++          return info.uuid ? prev.uuid === info.uuid : prev.musicSrc === info.musicSrc;
+         }) || {};
+         return _objectSpread(_objectSpread({}, info), {}, _defineProperty({}, PLAYER_KEY, prevAudioBeforeUpdate[PLAYER_KEY] || uuId()));
+       });
+@@ -1342,6 +1345,7 @@
+       }
+       var audioInfo = _objectSpread(_objectSpread(_objectSpread({}, info), lastPlayStatus), {}, {
+         isInitAutoPlay: autoPlayInitLoadPlayList,
++        userPaused: !autoPlayInitLoadPlayList && !nextProps.autoPlay,
+         playing: _this.isAudioCanPlay
+       });
+       if (_this.checkCurrentPlayingAudioIsInUpdatedAudioLists(nextProps)) {
+@@ -1400,7 +1404,31 @@
+       }
+     });
+     _defineProperty(_this, "playByIndex", function (index) {
++      var requestedSource = _this.audio && (_this.audio.currentSrc || (_this.audio.getAttribute ? _this.audio.getAttribute('src') : _this.audio.src));
++      var selectedAudio = _this.state.audioLists[index];
++      if (!requestedSource && selectedAudio && selectedAudio[PLAYER_KEY]) {
++        _this.audioListsPlay(selectedAudio[PLAYER_KEY], true);
++        return;
++      }
+       _this.updatePlayIndex(index);
++    });
++    _defineProperty(_this, "pauseForAudition", function () {
++      var wasFading = _this.state.currentVolumeFade !== VOLUME_FADE.NONE;
++      clearInterval(_this.state.currentVolumeFadeInterval);
++      _this.setState({
++        userPaused: true,
++        isAudioSeeking: false,
++        playing: false,
++        currentVolumeFade: VOLUME_FADE.NONE,
++        currentVolumeFadeInterval: undefined,
++        updateIntervalEndVolume: undefined
++      });
++      if (_this.audio) {
++        _this.audio.pause();
++        if (wasFading) {
++          _this.audio.volume = _this.getListeningVolume(_this.state.soundValue);
++        }
++      }
+     });
+     _defineProperty(_this, "getEnhanceAudio", function () {
+       var _this3 = _this,
+@@ -1420,6 +1448,9 @@
+       }, {
+         name: 'playPrev',
+         value: _this.onPlayPrevAudio
++      }, {
++        name: 'pauseForAudition',
++        value: _this.pauseForAudition
+       }, {
+         name: 'togglePlay',
+         value: _this.onTogglePlay
+@@ -1652,7 +1683,7 @@
+         isInitAutoPlay = _this$state14.isInitAutoPlay,
+         isAutoPlayWhenUserClicked = _this$state14.isAutoPlayWhenUserClicked,
+         canPlay = _this$state14.canPlay;
+-      return canPlay && (isInitAutoPlay || autoPlay || isAutoPlayWhenUserClicked);
++      return !this.state.userPaused && canPlay && (isInitAutoPlay || autoPlay || isAutoPlayWhenUserClicked);
+     }
+   }, {
+     key: "iconMap",
+diff --git a/node_modules/navidrome-music-player/lib/index.js b/node_modules/navidrome-music-player/lib/index.js
+--- a/node_modules/navidrome-music-player/lib/index.js
++++ b/node_modules/navidrome-music-player/lib/index.js
+@@ -297,7 +297,8 @@
+           canPlay: false,
+           loadedProgress: 0,
+           playIndex: playIndex,
+-          isAutoPlayWhenUserClicked: true
++          isAutoPlayWhenUserClicked: true,
++          userPaused: false
+         }, function () {
+           _this.lyric && _this.lyric.stop();
+           _this.audio.load();
+@@ -623,7 +624,8 @@
+         // Currently playing track or in the middle of fading in
+         if (!isCurrentlyFading && _this.state.playing || currentVolumeFade === _volumeFade.VOLUME_FADE.IN) {
+           _this.setState({
+-            currentVolumeFade: _volumeFade.VOLUME_FADE.OUT
++            currentVolumeFade: _volumeFade.VOLUME_FADE.OUT,
++            userPaused: true
+           });
+           // Fade in from current volume to 0
+           var _adjustVolume = (0, _utils.adjustVolume)(_this.audio, _this.audio.volume, 0, {
+@@ -668,7 +670,8 @@
+           _this.setState({
+             currentVolumeFadeInterval: fadeInInterval,
+             updateIntervalEndVolume: _updateIntervalEndVolume,
+-            isAutoPlayWhenUserClicked: true
++            isAutoPlayWhenUserClicked: true,
++          userPaused: false
+           }, function () {
+             if (fadeInInterval) {
+               _this.audio.volume = startVolume;
+@@ -1060,7 +1063,7 @@
+       var _this$state11 = _this.state,
+         playId = _this$state11.playId,
+         musicSrc = _this$state11.musicSrc;
+-      if (!nextProps.quietUpdate || !Array.isArray(nextProps.audioLists)) {
++      if (!nextProps.quietUpdate || !Array.isArray(nextProps.audioLists) || !_this.state.musicSrc) {
+         return false;
+       }
+       // Find the currently playing audio in the internal list to get its uuid
+@@ -1069,7 +1072,7 @@
+       });
+       var currentUuid = currentAudio && currentAudio.uuid;
+       return playId && nextProps.audioLists.some(function (newAudioInfo) {
+-        return newAudioInfo[_player.PLAYER_KEY] === playId || newAudioInfo.musicSrc === musicSrc || currentUuid && newAudioInfo.uuid === currentUuid;
++        return currentUuid ? newAudioInfo.uuid === currentUuid : newAudioInfo[_player.PLAYER_KEY] === playId || newAudioInfo.musicSrc === musicSrc;
+       });
+     });
+     _defineProperty(_this, "play", function () {
+@@ -1197,7 +1200,7 @@
+         audioLists = _nextProps$audioLists === void 0 ? [] : _nextProps$audioLists;
+       var _audioLists = audioLists.map(function (info) {
+         var prevAudioBeforeUpdate = nextProps.quietUpdate && _this.state.audioLists.find(function (prev) {
+-          return prev.musicSrc === info.musicSrc || info.uuid && prev.uuid === info.uuid;
++          return info.uuid ? prev.uuid === info.uuid : prev.musicSrc === info.musicSrc;
+         }) || {};
+         return _objectSpread(_objectSpread({}, info), {}, _defineProperty({}, _player.PLAYER_KEY, prevAudioBeforeUpdate[_player.PLAYER_KEY] || (0, _utils.uuId)()));
+       });
+@@ -1348,6 +1351,7 @@
+       }
+       var audioInfo = _objectSpread(_objectSpread(_objectSpread({}, info), lastPlayStatus), {}, {
+         isInitAutoPlay: autoPlayInitLoadPlayList,
++        userPaused: !autoPlayInitLoadPlayList && !nextProps.autoPlay,
+         playing: _this.isAudioCanPlay
+       });
+       if (_this.checkCurrentPlayingAudioIsInUpdatedAudioLists(nextProps)) {
+@@ -1406,7 +1410,31 @@
+       }
+     });
+     _defineProperty(_this, "playByIndex", function (index) {
++      var requestedSource = _this.audio && (_this.audio.currentSrc || (_this.audio.getAttribute ? _this.audio.getAttribute('src') : _this.audio.src));
++      var selectedAudio = _this.state.audioLists[index];
++      if (!requestedSource && selectedAudio && selectedAudio[_player.PLAYER_KEY]) {
++        _this.audioListsPlay(selectedAudio[_player.PLAYER_KEY], true);
++        return;
++      }
+       _this.updatePlayIndex(index);
++    });
++    _defineProperty(_this, "pauseForAudition", function () {
++      var wasFading = _this.state.currentVolumeFade !== _volumeFade.VOLUME_FADE.NONE;
++      clearInterval(_this.state.currentVolumeFadeInterval);
++      _this.setState({
++        userPaused: true,
++        isAudioSeeking: false,
++        playing: false,
++        currentVolumeFade: _volumeFade.VOLUME_FADE.NONE,
++        currentVolumeFadeInterval: undefined,
++        updateIntervalEndVolume: undefined
++      });
++      if (_this.audio) {
++        _this.audio.pause();
++        if (wasFading) {
++          _this.audio.volume = _this.getListeningVolume(_this.state.soundValue);
++        }
++      }
+     });
+     _defineProperty(_this, "getEnhanceAudio", function () {
+       var _this3 = _this,
+@@ -1426,6 +1454,9 @@
+       }, {
+         name: 'playPrev',
+         value: _this.onPlayPrevAudio
++      }, {
++        name: 'pauseForAudition',
++        value: _this.pauseForAudition
+       }, {
+         name: 'togglePlay',
+         value: _this.onTogglePlay
+@@ -1658,7 +1689,7 @@
+         isInitAutoPlay = _this$state14.isInitAutoPlay,
+         isAutoPlayWhenUserClicked = _this$state14.isAutoPlayWhenUserClicked,
+         canPlay = _this$state14.canPlay;
+-      return canPlay && (isInitAutoPlay || autoPlay || isAutoPlayWhenUserClicked);
++      return !this.state.userPaused && canPlay && (isInitAutoPlay || autoPlay || isAutoPlayWhenUserClicked);
+     }
+   }, {
+     key: "iconMap",

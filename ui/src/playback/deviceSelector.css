@@ -1,0 +1,197 @@
+.music-player-devices {
+  position: relative;
+  display: inline-flex;
+}
+
+.music-player-devices-button {
+  position: relative;
+}
+
+.music-player-devices-count {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 8px;
+  background: #6c5ce7;
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 16px;
+  text-align: center;
+}
+
+.music-player-devices-panel {
+  position: fixed;
+  right: 8px;
+  bottom: calc(
+    var(--music-mobile-nav-height, 60px) + env(safe-area-inset-bottom) + 8px
+  );
+  z-index: 1200;
+  width: 280px;
+  padding: 14px;
+  border-radius: 14px;
+  background: #fff;
+  color: #1a1a1e;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.18);
+  border: 1px solid rgba(0, 0, 0, 0.06);
+  overflow-y: auto;
+}
+
+@media (min-width: 960px) {
+  .music-player-devices-panel {
+    bottom: auto;
+  }
+}
+
+@media (max-width: 768px) {
+  .music-player-devices-panel {
+    width: calc(100vw - 16px);
+    right: 8px;
+  }
+}
+
+.music-player-devices-panel header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+.music-player-devices-panel h2 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.music-player-devices-empty {
+  margin: 8px 0;
+  font-size: 13px;
+  color: #8a8a8e;
+}
+
+.music-player-devices-panel ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.music-player-device {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px;
+  border-radius: 10px;
+}
+
+.music-player-device.is-selected {
+  background: #6c5ce714;
+}
+
+.music-player-device-main {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border: none;
+  border-radius: 10px;
+  background: transparent;
+  cursor: pointer;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+}
+
+.music-player-device-main:hover {
+  background: #f0f0f3;
+}
+
+.music-player-device-name {
+  flex: 1;
+  font-size: 13px;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.music-player-device-name em {
+  font-style: normal;
+  font-weight: 400;
+  color: #8a8a8e;
+}
+
+.music-player-device-active {
+  flex: none;
+  font-size: 11px;
+  font-weight: 700;
+  color: #2ea043;
+}
+
+.music-player-device-selected {
+  flex: none;
+  font-size: 11px;
+  font-weight: 600;
+  color: #6c5ce7;
+}
+
+.music-player-device-takeover {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 10px;
+  border: none;
+  border-radius: 10px;
+  background: #6c5ce7;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.music-player-device-takeover:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.music-player-devices-local {
+  padding: 6px 10px;
+  border: none;
+  border-radius: 10px;
+  background: #eef0f4;
+  color: #1a1a1e;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.music-player-devices-local:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.music-player-devices-error {
+  margin: 10px 0 0;
+  font-size: 12px;
+  color: #d1242f;
+}
+
+.music-player-devices-confirm {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(0, 0, 0, 0.08);
+  font-size: 13px;
+}
+
+.music-player-devices-confirm-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+}

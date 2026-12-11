@@ -109,6 +109,8 @@ const ArtistActions = ({ className, record, ...rest }) => {
       <LoadingButton
         onClick={handlePlay}
         label={translate('resources.artist.actions.topSongs')}
+        variant="contained"
+        color="primary"
         className={classes.button}
         size={isMobile ? 'small' : 'medium'}
         disabled={isLoading}
@@ -118,7 +120,7 @@ const ArtistActions = ({ className, record, ...rest }) => {
       <LoadingButton
         onClick={handleShuffle}
         label={translate('resources.artist.actions.shuffle')}
-        className={classes.button}
+        className={`${classes.button} music-detail-shuffle`}
         size={isMobile ? 'small' : 'medium'}
         disabled={isLoading}
         loading={loadingAction === 'shuffle'}

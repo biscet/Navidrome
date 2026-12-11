@@ -1,36 +1,23 @@
-import React from 'react'
+import React, { useState } from 'react'
 import PropTypes from 'prop-types'
 import PlayArrowIcon from '@material-ui/icons/PlayArrow'
 import { IconButton } from '@material-ui/core'
-import { useDispatch } from 'react-redux'
-import { useDataProvider } from 'react-admin'
-import { playTracks } from '../actions'
+import { useSourcePlayback } from './useSourcePlayback'
 
 export const PlayButton = ({ record, size, className }) => {
-  let extractSongsData = function (response) {
-    const data = response.data.reduce(
-      (acc, cur) => ({ ...acc, [cur.id]: cur }),
-      {},
-    )
-    const ids = response.data.map((r) => r.id)
-    return { data, ids }
-  }
-  const dataProvider = useDataProvider()
-  const dispatch = useDispatch()
-  const playAlbum = (record) => {
-    dataProvider
-      .getList('song', {
-        pagination: { page: 1, perPage: -1 },
-        sort: { field: 'album', order: 'ASC' },
-        filter: {
-          album_id: record.id,
-          disc_number: record.discNumber,
-        },
-      })
-      .then((response) => {
-        let { data, ids } = extractSongsData(response)
-        dispatch(playTracks(data, ids))
-      })
+  const [loading, setLoading] = useState(false)
+  const playSource = useSourcePlayback({
+    resource: 'song',
+    sort: { field: 'album', order: 'ASC' },
+    filter: { album_id: record.id, disc_number: record.discNumber },
+  })
+  const playAlbum = async () => {
+    setLoading(true)
+    try {
+      await playSource()
+    } finally {
+      setLoading(false)
+    }
   }
 
   return (
@@ -38,9 +25,10 @@ export const PlayButton = ({ record, size, className }) => {
       onClick={(e) => {
         e.stopPropagation()
         e.preventDefault()
-        playAlbum(record)
+        playAlbum()
       }}
-      aria-label="play"
+      aria-label={`Слушать ${record.name}`}
+      disabled={loading || record.missing}
       className={className}
       size={size}
     >

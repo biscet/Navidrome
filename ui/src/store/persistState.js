@@ -2,9 +2,16 @@ export const loadState = () => {
   try {
     const serializedState = localStorage.getItem('state')
     if (serializedState === null) {
+      localStorage.setItem('studio-appearance-v1', '1')
       return undefined
     }
-    return JSON.parse(serializedState)
+    const state = JSON.parse(serializedState)
+    if (!localStorage.getItem('studio-appearance-v1')) {
+      state.theme = 'StudioTheme'
+      localStorage.setItem('state', JSON.stringify(state))
+      localStorage.setItem('studio-appearance-v1', '1')
+    }
+    return state
   } catch (err) {
     return undefined
   }

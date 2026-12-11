@@ -1,6 +1,5 @@
-import React, { createElement, forwardRef, Fragment } from 'react'
+import React, { createElement, forwardRef } from 'react'
 import {
-  AppBar as RAAppBar,
   MenuItemLink,
   useTranslate,
   usePermissions,
@@ -8,7 +7,13 @@ import {
 } from 'react-admin'
 import { MdInfo, MdPerson, MdSupervisorAccount } from 'react-icons/md'
 import { useSelector } from 'react-redux'
-import { makeStyles, MenuItem, ListItemIcon, Divider } from '@material-ui/core'
+import { useHistory } from 'react-router-dom'
+import { LuChevronLeft } from 'react-icons/lu'
+import Brand from '../studio/Brand'
+import DesktopPlayer from '../studio/DesktopPlayer'
+import DeviceSelector from '../playback/DeviceSelector'
+import { AlbumRouletteButton } from '../studio/AlbumRoulette'
+import { makeStyles, MenuItem, ListItemIcon, Divider, useMediaQuery } from '@material-ui/core'
 import ViewListIcon from '@material-ui/icons/ViewList'
 import { Dialogs } from '../dialogs/Dialogs'
 import { AboutDialog } from '../dialogs'
@@ -139,8 +144,32 @@ const CustomUserMenu = ({ onClick, ...rest }) => {
   )
 }
 
-const AppBar = (props) => (
-  <RAAppBar {...props} container={Fragment} userMenu={<CustomUserMenu />} />
-)
+const AppBar = ({ logout }) => {
+  const history = useHistory()
+  const desktop = useMediaQuery('(min-width:960px)')
+  return (
+    <header className="studio-topbar">
+      <div className="studio-topbar-brand">
+        <Brand />
+      </div>
+      <div className="studio-topbar-main">
+        <button
+          className="studio-icon-button studio-back"
+          aria-label="Назад"
+          onClick={() =>
+            history.length > 1 ? history.goBack() : history.push('/')
+          }
+        >
+          <LuChevronLeft />
+        </button>
+        {desktop ? <DesktopPlayer /> : <DeviceSelector />}
+        <AlbumRouletteButton compact />
+        <div className="studio-account">
+          <CustomUserMenu logout={logout} />
+        </div>
+      </div>
+    </header>
+  )
+}
 
 export default AppBar

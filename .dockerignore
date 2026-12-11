@@ -17,3 +17,10 @@ cache
 music
 music.old
 !Dockerfile
+.git
+.env
+.env.*
+work
+discovery/.venv
+discovery/.runtime
+discovery/.cache

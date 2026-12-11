@@ -10,6 +10,7 @@ import { all, fork } from 'redux-saga/effects'
 import { adminReducer, adminSaga, USER_LOGOUT } from 'react-admin'
 import throttle from 'lodash.throttle'
 import { loadState, saveState } from './persistState'
+import { createRemotePlaybackMiddleware } from '../playback/remoteMiddleware'
 
 const createAdminStore = ({
   authProvider,
@@ -41,6 +42,11 @@ const createAdminStore = ({
     compose
 
   const persistedState = loadState()
+  if (persistedState?.player) {
+    // Restoration must be paused even when a cached stream URL is usable
+    // before the mount-time transcode refresh has completed.
+    persistedState.player.autoPlay = false
+  }
   if (persistedState?.player?.savedPlayIndex) {
     persistedState.player.playIndex = persistedState.player.savedPlayIndex
   }
@@ -48,7 +54,11 @@ const createAdminStore = ({
     resettableAppReducer,
     persistedState,
     composeEnhancers(
-      applyMiddleware(sagaMiddleware, routerMiddleware(history)),
+      applyMiddleware(
+        sagaMiddleware,
+        routerMiddleware(history),
+        createRemotePlaybackMiddleware(),
+      ),
     ),
   )
 
@@ -58,10 +68,22 @@ const createAdminStore = ({
       saveState({
         theme: state.theme,
         library: state.library,
-        player: (({ queue, volume, savedPlayIndex }) => ({
+        player: (({
           queue,
           volume,
           savedPlayIndex,
+          shuffle,
+          repeat,
+          sourceOrder,
+          smart,
+        }) => ({
+          queue,
+          volume,
+          savedPlayIndex,
+          shuffle,
+          repeat,
+          sourceOrder,
+          smart,
         }))(state.player),
         albumView: state.albumView,
         settings: state.settings,

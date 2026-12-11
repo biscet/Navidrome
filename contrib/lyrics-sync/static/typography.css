@@ -1,0 +1,45 @@
+.text-title {
+  font-size: 28px;
+  font-weight: 760;
+  line-height: 1.12;
+  margin: 0;
+}
+
+.text-section {
+  font-size: 16px;
+  font-weight: 720;
+  line-height: 1.2;
+  margin: 0;
+}
+
+.text-body {
+  color: #b8c0ce;
+  font-size: 15px;
+  line-height: 1.5;
+  margin: 8px 0 0;
+}
+
+.text-muted {
+  color: #98a2b3;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.text-label {
+  color: #cbd3df;
+  font-size: 12px;
+  font-weight: 680;
+  line-height: 1.2;
+}
+
+.text-stat {
+  color: #f5f7fb;
+  display: block;
+  font-size: 22px;
+  font-weight: 760;
+  line-height: 1;
+}
+
+.text-mono {
+  font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+}

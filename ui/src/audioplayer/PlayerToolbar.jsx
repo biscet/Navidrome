@@ -83,6 +83,7 @@ const PlayerToolbar = ({ id, isRadio }) => {
       onClick={handleSaveQueue}
       disabled={isRadio}
       data-testid="save-queue-button"
+      aria-label="Сохранить очередь как плейлист"
       className={buttonClass}
     >
       <RiSaveLine className={!isDesktop ? classes.mobileIcon : undefined} />

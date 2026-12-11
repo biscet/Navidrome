@@ -18,7 +18,8 @@ import {
   useTranslate,
   useVersion,
 } from 'react-admin'
-import Logo from '../icons/android-icon-192x192.png'
+import Brand, { BrandMark } from '../studio/Brand'
+import { LuArrowRight, LuEye, LuEyeOff } from 'react-icons/lu'
 
 import Notification from './Notification'
 import useCurrentTheme from '../themes/useCurrentTheme'
@@ -35,7 +36,7 @@ const useStyles = makeStyles(
       minHeight: '100vh',
       alignItems: 'center',
       justifyContent: 'flex-start',
-      background: `url(${config.loginBackgroundURL})`,
+      background: '#1c1c1e',
       backgroundRepeat: 'no-repeat',
       backgroundSize: 'cover',
       backgroundPosition: 'center',
@@ -115,77 +116,112 @@ const renderInput = ({
 
 const FormLogin = ({ loading, handleSubmit, validate }) => {
   const translate = useTranslate()
-  const classes = useStyles()
-
+  const [visible, setVisible] = useState(false)
   return (
-    <Form
-      onSubmit={handleSubmit}
-      validate={validate}
-      render={({ handleSubmit }) => (
-        <form onSubmit={handleSubmit} noValidate>
-          <div className={classes.main}>
-            <Card className={classes.card}>
-              <div className={classes.avatar}>
-                <img src={Logo} className={classes.icon} alt={'logo'} />
-              </div>
-              <div className={classes.systemName}>
-                <a
-                  href="https://www.navidrome.org"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className={classes.systemNameLink}
-                >
-                  Navidrome
-                </a>
-              </div>
-              {config.welcomeMessage && (
-                <div
-                  className={classes.welcome}
-                  // Use dangerouslySetInnerHTML to allow admins to configure
-                  // whatever content they want
-                  dangerouslySetInnerHTML={{ __html: config.welcomeMessage }}
-                />
-              )}
-              <div className={classes.form}>
-                <div className={classes.input}>
-                  <Field
-                    autoFocus
-                    name="username"
-                    component={renderInput}
-                    label={translate('ra.auth.username')}
-                    disabled={loading}
-                    spellCheck={false}
-                  />
-                </div>
-                <div className={classes.input}>
-                  <Field
-                    name="password"
-                    component={renderInput}
-                    label={translate('ra.auth.password')}
-                    type="password"
-                    disabled={loading}
-                  />
-                </div>
-              </div>
-              <CardActions className={classes.actions}>
-                <Button
-                  variant="contained"
-                  type="submit"
-                  color="primary"
-                  disabled={loading}
-                  className={classes.button}
-                  fullWidth
-                >
-                  {loading && <CircularProgress size={25} thickness={2} />}
-                  {translate('ra.auth.sign_in')}
-                </Button>
-              </CardActions>
-            </Card>
-            <Notification />
+    <div className="studio-login">
+      <div className="studio-login-panel">
+        <div className="studio-login-form">
+          <div className="studio-login-mobile-brand">
+            <Brand />
           </div>
-        </form>
-      )}
-    />
+          <h2>Вход в медиатеку</h2>
+          <p>Войдите в свою музыкальную коллекцию.</p>
+          <Form
+            onSubmit={handleSubmit}
+            validate={validate}
+            render={({ handleSubmit }) => (
+              <form onSubmit={handleSubmit} noValidate>
+                <Field
+                  name="username"
+                  render={({ input, meta }) => (
+                    <div className="studio-field">
+                      <label htmlFor="studio-username">
+                        {translate('ra.auth.username')}
+                      </label>
+                      <input
+                        {...input}
+                        id="studio-username"
+                        autoComplete="username"
+                        autoCapitalize="none"
+                        autoCorrect="off"
+                        spellCheck={false}
+                        disabled={loading}
+                        aria-invalid={meta.touched && !!meta.error}
+                        aria-describedby={
+                          meta.touched && meta.error
+                            ? 'studio-user-error'
+                            : undefined
+                        }
+                        placeholder="Имя пользователя"
+                      />
+                      {meta.touched && meta.error && (
+                        <small id="studio-user-error" role="alert">
+                          {meta.error}
+                        </small>
+                      )}
+                    </div>
+                  )}
+                />
+                <Field
+                  name="password"
+                  render={({ input, meta }) => (
+                    <div className="studio-field">
+                      <label htmlFor="studio-password">
+                        {translate('ra.auth.password')}
+                      </label>
+                      <div className="studio-password">
+                        <input
+                          {...input}
+                          id="studio-password"
+                          type={visible ? 'text' : 'password'}
+                          autoComplete="current-password"
+                          disabled={loading}
+                          aria-invalid={meta.touched && !!meta.error}
+                          aria-describedby={
+                            meta.touched && meta.error
+                              ? 'studio-password-error'
+                              : undefined
+                          }
+                          placeholder="Ваш пароль"
+                        />
+                        <button
+                          type="button"
+                          aria-label={
+                            visible ? 'Скрыть пароль' : 'Показать пароль'
+                          }
+                          aria-pressed={visible}
+                          onClick={() => setVisible((v) => !v)}
+                        >
+                          {visible ? <LuEyeOff /> : <LuEye />}
+                        </button>
+                      </div>
+                      {meta.touched && meta.error && (
+                        <small id="studio-password-error" role="alert">
+                          {meta.error}
+                        </small>
+                      )}
+                    </div>
+                  )}
+                />
+                <button
+                  type="submit"
+                  className="studio-button studio-login-submit"
+                  disabled={loading}
+                >
+                  {loading ? 'Входим…' : translate('ra.auth.sign_in')}{' '}
+                  {loading ? (
+                    <CircularProgress size={18} color="inherit" />
+                  ) : (
+                    <LuArrowRight />
+                  )}
+                </button>
+              </form>
+            )}
+          />
+        </div>
+      </div>
+      <Notification />
+    </div>
   )
 }
 
@@ -258,7 +294,7 @@ const FormSignUp = ({ loading, handleSubmit, validate }) => {
           <div className={classes.main}>
             <Card className={classes.card}>
               <div className={classes.avatar}>
-                <img src={Logo} className={classes.icon} alt={'logo'} />
+                <BrandMark />
               </div>
               <div className={classes.welcome}>
                 {translate('ra.auth.welcome1')}

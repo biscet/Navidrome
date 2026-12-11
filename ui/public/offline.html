@@ -1,10 +1,77 @@
-<!DOCTYPE html>
-<html lang="en">
-<head><title>Navidrome</title></head>
-<body style="margin:0">
-<p id="errorMessageDescription" style="text-align:center;font-size:21px;font-family:arial;margin-top:28px">
-It looks like we are having trouble connecting.
-<br/>
-Please check your internet connection and try again.</p>
-</body>
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#1c1c1e" />
+    <title>Navidrome — нет соединения</title>
+    <style>
+      html {
+        color-scheme: dark;
+      }
+      body {
+        margin: 0;
+        background: #1c1c1e;
+        color: #f5f5f7;
+        font:
+          15px/1.7 system-ui,
+          sans-serif;
+        min-height: 100dvh;
+        display: grid;
+        place-items: center;
+      }
+      main {
+        max-width: 390px;
+        padding: 28px;
+      }
+      svg {
+        width: 40px;
+        height: 40px;
+        color: #fa586a;
+      }
+      h1 {
+        font-size: 28px;
+        font-weight: 600;
+        letter-spacing: -1px;
+        line-height: 1.2;
+      }
+      p {
+        color: #a1a1a6;
+        font-size: 13px;
+      }
+      a {
+        display: inline-block;
+        margin-top: 15px;
+        padding: 10px 20px;
+        border-radius: 7px;
+        background: #fa586a;
+        color: #ffffff;
+        text-decoration: none;
+        font-size: 13px;
+        font-weight: 600;
+      }
+      a:focus-visible {
+        outline: 2px solid white;
+        outline-offset: 4px;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <svg viewBox="0 0 32 32" fill="none" aria-hidden="true">
+        <path
+          d="M5 20V12M11 25V7M17 29V3M23 24V8M29 19V13"
+          stroke="currentColor"
+          stroke-width="3"
+          stroke-linecap="round"
+        />
+      </svg>
+      <h1>Нет соединения с Navidrome</h1>
+      <p>
+        Не удалось подключиться к Navidrome. Проверьте сеть и доступность вашего
+        музыкального сервера.
+      </p>
+      <a href="./">Попробовать снова</a>
+    </main>
+  </body>
 </html>

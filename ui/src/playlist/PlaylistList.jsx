@@ -1,4 +1,5 @@
-import React, { useMemo } from 'react'
+import CollectionGrid, { ViewSwitch } from '../studio/CollectionGrid'
+import React, { useMemo, useState } from 'react'
 import {
   Datagrid,
   DateField,
@@ -140,27 +141,28 @@ const PlaylistListBulkActions = (props) => {
 }
 
 const PlaylistList = (props) => {
-  const isXsmall = useMediaQuery((theme) => theme.breakpoints.down('xs'))
+  const [table, setTable] = useState(false)
+  const isMobile = useMediaQuery('(max-width:959.95px)')
   const isDesktop = useMediaQuery((theme) => theme.breakpoints.up('md'))
   useResourceRefresh('playlist')
 
   const toggleableFields = useMemo(
     () => ({
       ownerName: isDesktop && <TextField source="ownerName" />,
-      songCount: !isXsmall && <NumberField source="songCount" />,
+      songCount: !isMobile && <NumberField source="songCount" />,
       duration: <DurationField source="duration" />,
       updatedAt: isDesktop && (
         <DateField source="updatedAt" sortByOrder={'DESC'} />
       ),
-      public: !isXsmall && (
+      public: !isMobile && (
         <TogglePublicInput source="public" sortByOrder={'DESC'} />
       ),
       comment: <TextField source="comment" />,
-      sync: !isXsmall && (
+      sync: !isMobile && (
         <ToggleAutoImport source="sync" sortByOrder={'DESC'} />
       ),
     }),
-    [isDesktop, isXsmall],
+    [isDesktop, isMobile],
   )
 
   const columns = useSelectedFields({
@@ -170,23 +172,33 @@ const PlaylistList = (props) => {
   })
 
   return (
-    <List
-      {...props}
-      exporter={false}
-      sort={{ field: 'name', order: 'ASC' }}
-      filters={<PlaylistFilter />}
-      actions={<PlaylistListActions />}
-      bulkActionButtons={!isXsmall && <PlaylistListBulkActions />}
-    >
-      <Datagrid rowClick="show" isRowSelectable={(r) => isWritable(r?.ownerId)}>
-        <CoverArtAvatar source="id" variant="square" />
-        <TextField source="name" />
-        {columns}
-        <Writable>
-          <EditButton />
-        </Writable>
-      </Datagrid>
-    </List>
+    <>
+      <ViewSwitch table={table} setTable={setTable} />
+      <List
+        {...props}
+        exporter={false}
+        sort={{ field: 'name', order: 'ASC' }}
+        filters={<PlaylistFilter />}
+        actions={<PlaylistListActions />}
+        bulkActionButtons={table && !isMobile && <PlaylistListBulkActions />}
+      >
+        {table ? (
+          <Datagrid
+            rowClick="show"
+            isRowSelectable={(r) => isWritable(r?.ownerId)}
+          >
+            <CoverArtAvatar source="id" variant="square" />
+            <TextField source="name" />
+            {columns}
+            <Writable>
+              <EditButton />
+            </Writable>
+          </Datagrid>
+        ) : (
+          <CollectionGrid kind="playlist" />
+        )}
+      </List>
+    </>
   )
 }
 

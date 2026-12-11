@@ -27,10 +27,7 @@ import {
   ArtistLinkField,
   PathField,
 } from '../common'
-import { useDispatch } from 'react-redux'
 import { makeStyles } from '@material-ui/core/styles'
-import FavoriteBorderIcon from '@material-ui/icons/FavoriteBorder'
-import { setTrack } from '../actions'
 import { SongListActions } from './SongListActions'
 import { AlbumLinkField } from './AlbumLinkField'
 import { SongBulkActions, QualityInfo, useSelectedFields } from '../common'
@@ -72,7 +69,7 @@ const SongFilter = (props) => {
   const isAdmin = permissions === 'admin'
   return (
     <Filter {...props} variant={'outlined'}>
-      <SearchInput source="title" alwaysOn />
+      <SearchInput source="title" placeholder="Поиск в песнях" alwaysOn />
       <ReferenceArrayInput
         label={translate('resources.song.fields.genre')}
         source="genre_id"
@@ -130,19 +127,27 @@ const SongFilter = (props) => {
 
 const SongList = (props) => {
   const classes = useStyles()
-  const dispatch = useDispatch()
-  const isXsmall = useMediaQuery((theme) => theme.breakpoints.down('xs'))
+  const isXsmall = useMediaQuery('(max-width:959.95px)')
   const isDesktop = useMediaQuery((theme) => theme.breakpoints.up('md'))
   useResourceRefresh('song')
 
-  const handleRowClick = (id, basePath, record) => {
-    dispatch(setTrack(record))
-  }
-
   const toggleableFields = useMemo(() => {
     return {
-      album: isDesktop && <AlbumLinkField source="album" sortByOrder={'ASC'} />,
-      artist: <ArtistLinkField source="artist" />,
+      artist: (
+        <ArtistLinkField
+          source="artist"
+          headerClassName="music-column-artist"
+          cellClassName="music-column-artist"
+        />
+      ),
+      album: isDesktop && (
+        <AlbumLinkField
+          source="album"
+          headerClassName="music-column-album"
+          cellClassName="music-column-album"
+          sortByOrder={'ASC'}
+        />
+      ),
       composer: <ArtistLinkField source="composer" />,
       albumArtist: <ArtistLinkField source="albumArtist" />,
       trackNumber: isDesktop && <NumberField source="trackNumber" />,
@@ -161,7 +166,13 @@ const SongList = (props) => {
       channels: isDesktop && (
         <NumberField source="channels" sortByOrder={'ASC'} />
       ),
-      duration: <DurationField source="duration" />,
+      duration: (
+        <DurationField
+          source="duration"
+          headerClassName="music-column-duration"
+          cellClassName="music-column-duration"
+        />
+      ),
       rating: config.enableStarRating && (
         <RatingField
           source="rating"
@@ -189,6 +200,7 @@ const SongList = (props) => {
 
   const columns = useSelectedFields({
     resource: 'song',
+    preferenceKey: 'songStudio3',
     columns: toggleableFields,
     defaultOff: [
       'composer',
@@ -201,6 +213,11 @@ const SongList = (props) => {
       'comment',
       'path',
       'createdAt',
+      'trackNumber',
+      'playCount',
+      'year',
+      'quality',
+      'rating',
     ],
   })
 
@@ -208,36 +225,39 @@ const SongList = (props) => {
     <>
       <List
         {...props}
+        className={`music-song-list ${props.className || ''}`}
         sort={{ field: 'title', order: 'ASC' }}
         exporter={false}
         bulkActionButtons={<SongBulkActions />}
         actions={<SongListActions />}
         filters={<SongFilter />}
-        perPage={isXsmall ? 50 : 15}
+        perPage={50}
+        debounce={250}
       >
         {isXsmall ? (
-          <SongSimpleList />
+          <SongSimpleList smartFromTrack />
         ) : (
           <SongDatagrid
-            rowClick={handleRowClick}
+            smartFromTrack
             contextAlwaysVisible={!isDesktop}
             classes={{ row: classes.row }}
           >
-            <SongTitleField source="title" showTrackNumbers={false} />
+            <SongTitleField
+              source="title"
+              headerClassName="music-column-title"
+              cellClassName="music-column-title"
+              showTrackNumbers={false}
+              showArtwork
+            />
             {columns}
             <SongContextMenu
               source={'starred_at'}
+              headerClassName="music-column-starred_at"
+              cellClassName="music-column-starred_at"
               sortByOrder={'DESC'}
-              sortable={config.enableFavourites}
+              sortable={false}
               className={classes.contextMenu}
-              label={
-                config.enableFavourites && (
-                  <FavoriteBorderIcon
-                    fontSize={'small'}
-                    className={classes.contextHeader}
-                  />
-                )
-              }
+              label=""
             />
           </SongDatagrid>
         )}

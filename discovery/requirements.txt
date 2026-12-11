@@ -1,0 +1,21 @@
+# Use Python 3.12. Keep Transformers 4.x for the pinned official MERT code.
+torch==2.8.0
+transformers==4.46.3
+numpy==2.2.6
+scipy==1.15.3
+safetensors==0.6.2
+nnAudio==0.3.3
+sentencepiece==0.2.1
+sacremoses==0.1.1
+click==8.5.0
+joblib==1.6.0
+cloudpickle==3.1.2
+# Optional MuQ execution is gated by DISCOVERY_ENABLE_MUQ; keep its binary stack matched.
+muq==0.1.0
+torchaudio==2.8.0
+torchvision==0.23.0
+einops==0.8.1
+librosa==0.11.0
+soundfile==0.13.1
+easydict==1.13
+x-clip==0.14.4

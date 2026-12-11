@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react'
+import React, { useMemo, useEffect } from 'react'
 import PropTypes from 'prop-types'
 import { useDispatch, useSelector } from 'react-redux'
 import { setOmittedFields, setToggleableFields } from '../actions'
@@ -6,6 +6,7 @@ import { setOmittedFields, setToggleableFields } from '../actions'
 // TODO Refactor
 export const useSelectedFields = ({
   resource,
+  preferenceKey = resource,
   columns,
   omittedColumns = [],
   defaultOff = [],
@@ -13,12 +14,10 @@ export const useSelectedFields = ({
   const dispatch = useDispatch()
   const resourceFields = useSelector(
     (state) => state.settings.toggleableFields,
-  )?.[resource]
+  )?.[preferenceKey]
   const omittedFields = useSelector((state) => state.settings.omittedFields)?.[
-    resource
+    preferenceKey
   ]
-
-  const [filteredComponents, setFilteredComponents] = useState([])
 
   useEffect(() => {
     if (
@@ -28,12 +27,12 @@ export const useSelectedFields = ({
     ) {
       const obj = {}
       for (const key of Object.keys(columns)) {
-        obj[key] = !defaultOff.includes(key)
+        obj[key] = resourceFields?.[key] ?? !defaultOff.includes(key)
       }
-      dispatch(setToggleableFields({ [resource]: obj }))
+      dispatch(setToggleableFields({ [preferenceKey]: obj }))
     }
     if (!omittedFields) {
-      dispatch(setOmittedFields({ [resource]: omittedColumns }))
+      dispatch(setOmittedFields({ [preferenceKey]: omittedColumns }))
     }
   }, [
     columns,
@@ -41,22 +40,18 @@ export const useSelectedFields = ({
     dispatch,
     omittedColumns,
     omittedFields,
-    resource,
+    preferenceKey,
     resourceFields,
   ])
 
   useEffect(() => {
     if (resourceFields) {
-      const filtered = []
-      const omitted = omittedColumns
+      const omitted = [...omittedColumns]
       for (const [key, val] of Object.entries(columns)) {
         if (!val) omitted.push(key)
-        else if (resourceFields[key]) filtered.push(val)
       }
-      if (filteredComponents.length !== filtered.length)
-        setFilteredComponents(filtered)
-      if (omittedFields.length !== omitted.length)
-        dispatch(setOmittedFields({ [resource]: omitted }))
+      if (JSON.stringify(omittedFields) !== JSON.stringify(omitted))
+        dispatch(setOmittedFields({ [preferenceKey]: omitted }))
     }
   }, [
     resourceFields,
@@ -64,11 +59,21 @@ export const useSelectedFields = ({
     dispatch,
     omittedColumns,
     omittedFields,
-    resource,
-    filteredComponents.length,
+    preferenceKey,
   ])
 
-  return React.Children.toArray(filteredComponents)
+  return useMemo(
+    () =>
+      React.Children.toArray(
+        Object.entries(columns)
+          .filter(
+            ([key, component]) =>
+              component && (resourceFields?.[key] ?? !defaultOff.includes(key)),
+          )
+          .map(([, component]) => component),
+      ),
+    [columns, resourceFields, defaultOff],
+  )
 }
 
 useSelectedFields.propTypes = {

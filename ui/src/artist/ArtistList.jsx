@@ -1,3 +1,5 @@
+import CollectionGrid, { ViewSwitch } from '../studio/CollectionGrid'
+import { useState } from 'react'
 import { useMemo } from 'react'
 import { useHistory } from 'react-router-dom'
 import {
@@ -131,7 +133,7 @@ const ArtistListView = ({ hasShow, hasEdit, hasList, width, ...rest }) => {
   const classes = useStyles()
   const handleArtistLink = useGetHandleArtistClick(width)
   const history = useHistory()
-  const isXsmall = useMediaQuery((theme) => theme.breakpoints.down('xs'))
+  const isMobile = useMediaQuery('(max-width:959.95px)')
   useResourceRefresh('artist')
 
   const role = filterValues?.role
@@ -166,7 +168,9 @@ const ArtistListView = ({ hasShow, hasEdit, hasList, width, ...rest }) => {
     columns: toggleableFields,
   })
 
-  return isXsmall ? (
+  if (!rest.tableView) return <CollectionGrid kind="artist" />
+
+  return isMobile ? (
     <ArtistSimpleList
       linkType={(id) => history.push(handleArtistLink(id))}
       {...rest}
@@ -206,8 +210,10 @@ const ArtistListView = ({ hasShow, hasEdit, hasList, width, ...rest }) => {
 }
 
 const ArtistList = (props) => {
+  const [table, setTable] = useState(false)
   return (
     <>
+      <ViewSwitch table={table} setTable={setTable} />
       <List
         {...props}
         sort={{ field: 'name', order: 'ASC' }}
@@ -217,7 +223,7 @@ const ArtistList = (props) => {
         filterDefaultValues={{ role: 'albumartist' }}
         actions={<ArtistListActions />}
       >
-        <ArtistListView {...props} />
+        <ArtistListView {...props} tableView={table} />
       </List>
     </>
   )

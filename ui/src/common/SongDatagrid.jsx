@@ -4,13 +4,14 @@ import React, {
   useCallback,
   useState,
   forwardRef,
+  useRef,
 } from 'react'
-import { useDispatch } from 'react-redux'
 import {
   Datagrid,
   PureDatagridBody,
   PureDatagridRow,
   useTranslate,
+  useListContext,
 } from 'react-admin'
 import {
   TableCell,
@@ -25,11 +26,14 @@ import clsx from 'clsx'
 import { useDrag } from 'react-dnd'
 import Lightbox from 'react-image-lightbox'
 import 'react-image-lightbox/style.css'
-import { playTracks } from '../actions'
 import subsonic from '../subsonic'
 import { AlbumContextMenu } from '../common'
 import { DraggableTypes } from '../consts'
-import { formatFullDate } from '../utils'
+import { useSourcePlayback } from './useSourcePlayback'
+import { isSongRowAction, selectSongRows } from './songSelection'
+import { SongSelectionContext } from './SongSelectionContext'
+import { SongSelectionBar } from './SongSelectionBar'
+import './library.css'
 
 const useStyles = makeStyles({
   subtitle: {
@@ -54,6 +58,9 @@ const useStyles = makeStyles({
   },
   row: {
     cursor: 'pointer',
+    userSelect: 'none',
+    '&:focus-visible': { outline: '2px solid #fa586a', outlineOffset: -2 },
+    '&[aria-selected="true"]': { backgroundColor: 'rgba(250, 88, 106, 0.18)' },
     '&:hover': {
       '& $contextMenu': {
         visibility: 'visible',
@@ -69,9 +76,10 @@ const useStyles = makeStyles({
       boxShadow: '0px 3px 3px rgba(0, 0, 0, 0.15)',
     },
     '& th': {
-      fontWeight: 'bold',
-      padding: '15px',
+      fontWeight: 500,
+      padding: '10px 12px',
     },
+    '& td': { padding: '7px 12px' },
   },
   contextMenu: {
     visibility: (props) => (props.isDesktop ? 'hidden' : 'visible'),
@@ -186,10 +194,15 @@ export const SongDatagridRow = ({
   firstTracksOfDiscs,
   contextAlwaysVisible,
   onClickSubset,
+  onSongClick,
+  onSongPlay,
+  selectedDragIds,
   className,
   ...rest
 }) => {
   const classes = useStyles()
+  const dragging = useRef(false)
+  const dragEndedAt = useRef(0)
   const fields = React.Children.toArray(children).filter((c) =>
     isValidElement(c),
   )
@@ -213,17 +226,32 @@ export const SongDatagridRow = ({
   const [, dragSongRef] = useDrag(
     () => ({
       type: DraggableTypes.SONG,
-      item: { ids: [record?.mediaFileId || record?.id] },
+      item: () => {
+        dragging.current = true
+        return {
+          ids: rest.selected
+            ? selectedDragIds
+            : [record?.mediaFileId || record?.id],
+        }
+      },
+      end: () => {
+        dragging.current = false
+        dragEndedAt.current = Date.now()
+      },
       options: { dropEffect: 'copy' },
     }),
-    [record],
+    [record, rest.selected, selectedDragIds],
   )
 
   if (!record || !record.title) {
     return null
   }
 
-  const rowClick = record.missing ? undefined : rest.rowClick
+  const canHandle = (event) =>
+    !record.missing &&
+    !isSongRowAction(event) &&
+    !dragging.current &&
+    Date.now() - dragEndedAt.current > 200
 
   const computedClasses = clsx(
     className,
@@ -239,14 +267,41 @@ export const SongDatagridRow = ({
           record={record}
           onClick={onClickSubset}
           contextAlwaysVisible={contextAlwaysVisible}
-          colSpan={childCount + (rest.expand ? 1 : 0)}
+          colSpan={
+            childCount - (rest.hasBulkActions ? 0 : 1) + (rest.expand ? 1 : 0)
+          }
         />
       )}
       <PureDatagridRow
         ref={dragSongRef}
         record={record}
         {...rest}
-        rowClick={rowClick}
+        rowClick={undefined}
+        tabIndex={record.missing ? -1 : 0}
+        aria-selected={!!rest.selected}
+        onClickCapture={(event) => {
+          if (event.target?.closest?.('input[type="checkbox"]'))
+            onSongClick(record.id, { ctrlKey: true, checkboxOnly: true })
+        }}
+        onClick={(event) => {
+          if (canHandle(event) && event.detail < 2)
+            onSongClick(record.id, event)
+        }}
+        onDoubleClick={(event) => {
+          if (canHandle(event)) onSongPlay(record.id)
+        }}
+        onKeyDown={(event) => {
+          if (!canHandle(event)) return
+          if (event.key === 'Enter') {
+            event.preventDefault()
+            event.stopPropagation()
+            onSongPlay(record.id)
+          } else if (event.key === ' ') {
+            event.preventDefault()
+            event.stopPropagation()
+            onSongClick(record.id, { ...event, ctrlKey: true })
+          }
+        }}
         className={computedClasses}
       >
         {fields}
@@ -270,25 +325,20 @@ SongDatagridRow.defaultProps = {
 const SongDatagridBody = ({
   contextAlwaysVisible,
   showDiscSubtitles,
+  onSongClick,
+  onSongPlay,
+  playSource,
   ...rest
 }) => {
-  const dispatch = useDispatch()
   const { ids, data } = rest
 
   const playSubset = useCallback(
     (discNumber) => {
-      let idsToPlay = []
-      if (discNumber !== undefined) {
-        idsToPlay = ids.filter((id) => data[id].discNumber === discNumber)
-      }
-      dispatch(
-        playTracks(
-          data,
-          idsToPlay?.filter((id) => !data[id].missing),
-        ),
-      )
+      playSource(undefined, {
+        predicate: (song) => song.discNumber === discNumber,
+      })
     },
-    [dispatch, data, ids],
+    [playSource],
   )
 
   const firstTracksOfDiscs = useMemo(() => {
@@ -325,6 +375,11 @@ const SongDatagridBody = ({
           firstTracksOfDiscs={firstTracksOfDiscs}
           contextAlwaysVisible={contextAlwaysVisible}
           onClickSubset={playSubset}
+          onSongClick={onSongClick}
+          onSongPlay={onSongPlay}
+          selectedDragIds={(rest.selectedIds || []).map(
+            (id) => data[id]?.mediaFileId || id,
+          )}
         />
       }
     />
@@ -334,21 +389,112 @@ const SongDatagridBody = ({
 export const SongDatagrid = ({
   contextAlwaysVisible,
   showDiscSubtitles,
+  playbackSource,
+  smartFromTrack = false,
   ...rest
 }) => {
   const classes = useStyles()
+  const context = useListContext(rest)
+  const {
+    resource,
+    currentSort,
+    filterValues,
+    ids = [],
+    data = {},
+    selectedIds = [],
+    onSelect,
+  } = context
+  const isDesktop = useMediaQuery('(min-width:960px)')
+  const [selectionMode, setSelectionMode] = useState(false)
+  const selecting =
+    rest.hasBulkActions !== false && (selectionMode || selectedIds.length > 0)
+  const anchor = useRef(null)
+  const playSource = useSourcePlayback(
+    playbackSource || {
+      resource,
+      sort: currentSort,
+      filter: filterValues,
+      smartFromTrack,
+    },
+  )
+  const select = (id, event) => {
+    if (event.checkboxOnly) {
+      anchor.current = id
+      return
+    }
+    if (!selecting && !event.ctrlKey && !event.metaKey && !event.shiftKey) {
+      anchor.current = id
+      if (!isDesktop) return playSource(id)
+      return
+    }
+    setSelectionMode(true)
+    if (!onSelect) return
+    const selectable = ids.filter((id) => !data[id]?.missing)
+    onSelect(
+      selectSongRows({
+        ids: selectable,
+        selectedIds,
+        id,
+        anchor: anchor.current,
+        shiftKey: event.shiftKey,
+        ctrlKey: event.ctrlKey || (selecting && !event.shiftKey),
+        metaKey: event.metaKey,
+      }),
+    )
+    if (!event.shiftKey) anchor.current = id
+  }
+  const enableSelection =
+    rest.hasBulkActions !== false && onSelect
+      ? (id) => {
+          setSelectionMode(true)
+          onSelect([id])
+        }
+      : null
   return (
-    <Datagrid
-      className={classes.headerStyle}
-      isRowSelectable={(r) => !r?.missing}
-      {...rest}
-      body={
-        <SongDatagridBody
-          contextAlwaysVisible={contextAlwaysVisible}
-          showDiscSubtitles={showDiscSubtitles}
+    <SongSelectionContext.Provider value={{ enableSelection, playSource }}>
+      {enableSelection && (
+        <SongSelectionBar
+          selecting={selecting}
+          selectedIds={selectedIds}
+          ids={ids}
+          data={data}
+          total={context.total}
+          onSelect={onSelect}
+          onStart={() => setSelectionMode(true)}
+          onFinish={() => {
+            setSelectionMode(false)
+            onSelect([])
+            anchor.current = null
+          }}
         />
-      }
-    />
+      )}
+      <div
+        className="music-track-table"
+        onKeyDown={(event) => {
+          if (event.key === 'Escape' && selecting) {
+            event.stopPropagation()
+            setSelectionMode(false)
+            onSelect([])
+          }
+        }}
+      >
+        <Datagrid
+          className={classes.headerStyle}
+          isRowSelectable={(r) => !r?.missing}
+          {...rest}
+          hasBulkActions={!!selecting}
+          body={
+            <SongDatagridBody
+              contextAlwaysVisible={contextAlwaysVisible}
+              showDiscSubtitles={showDiscSubtitles}
+              onSongClick={select}
+              onSongPlay={playSource}
+              playSource={playSource}
+            />
+          }
+        />
+      </div>
+    </SongSelectionContext.Provider>
   )
 }
 

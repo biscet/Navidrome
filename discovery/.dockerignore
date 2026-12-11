@@ -1,0 +1,6 @@
+**
+!requirements.txt
+!worker.py
+!audio_features.py
+!muq_backend.py
+!text_normalization.py

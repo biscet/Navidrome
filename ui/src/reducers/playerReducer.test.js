@@ -7,6 +7,15 @@ import {
 } from '../actions'
 
 describe('playerReducer', () => {
+  it('retains the ended occurrence for the player and delayed recommendations', () => {
+    const track = { uuid: 'last', trackId: 'last', ended: true }
+    const result = playerReducer(
+      { queue: [{ uuid: 'first' }, track], savedPlayIndex: 1 },
+      { type: PLAYER_CURRENT, data: track },
+    )
+    expect(result.current).toEqual(track)
+    expect(result.savedPlayIndex).toBe(1)
+  })
   describe('pending track selection survives SYNC_QUEUE and premature CURRENT', () => {
     // Simulates the real sequence when clicking a new song while one is playing:
     // 1. PLAYER_PLAY_TRACKS sets playIndex and clear
@@ -51,6 +60,29 @@ describe('playerReducer', () => {
       const result = playerReducer(stateNoPending, action)
       expect(result.playIndex).toBeUndefined()
       expect(result.clear).toBe(false)
+    })
+
+    it('consumes a paused restoration so the next queue click is not overridden', () => {
+      const restored = {
+        ...stateAfterPlayTracks,
+        current: {},
+        autoPlay: false,
+        playIndex: 2,
+        savedPlayIndex: 2,
+      }
+      const synced = playerReducer(restored, {
+        type: PLAYER_SYNC_QUEUE,
+        data: { audioInfo: {}, audioLists: restored.queue },
+      })
+      expect(synced.playIndex).toBeUndefined()
+      expect(synced.savedPlayIndex).toBe(2)
+      expect(synced.autoPlay).toBe(false)
+      const selected = playerReducer(synced, {
+        type: PLAYER_CURRENT,
+        data: restored.queue[1],
+      })
+      expect(selected.savedPlayIndex).toBe(1)
+      expect(selected.playIndex).toBeUndefined()
     })
 
     it('CURRENT for old track preserves pending playIndex', () => {

@@ -1,18 +1,23 @@
 import React, { useCallback, useEffect, useMemo } from 'react'
 import {
   BulkActionsToolbar,
-  ListToolbar,
   TextField,
   NumberField,
-  useDataProvider,
-  useNotify,
   useVersion,
   useListContext,
+  useTranslate,
   FunctionField,
 } from 'react-admin'
 import clsx from 'clsx'
-import { useDispatch } from 'react-redux'
-import { Card, useMediaQuery } from '@material-ui/core'
+import {
+  Button,
+  Card,
+  IconButton,
+  Tooltip,
+  useMediaQuery,
+} from '@material-ui/core'
+import ArrowUpwardIcon from '@material-ui/icons/ArrowUpward'
+import ArrowDownwardIcon from '@material-ui/icons/ArrowDownward'
 import { makeStyles } from '@material-ui/core/styles'
 import ReactDragListView from 'react-drag-listview'
 import {
@@ -27,12 +32,13 @@ import {
   DateField,
   ArtistLinkField,
   RatingField,
+  ToggleFieldsMenu,
 } from '../common'
 import { AlbumLinkField } from '../song/AlbumLinkField'
-import { playTracks } from '../actions'
 import PlaylistSongBulkActions from './PlaylistSongBulkActions'
 import ExpandInfoDialog from '../dialogs/ExpandInfoDialog'
 import config from '../config'
+import { usePlaylistReorder } from './usePlaylistReorder'
 
 const useStyles = makeStyles(
   (theme) => ({
@@ -92,13 +98,38 @@ const ReorderableList = ({ readOnly, children, ...rest }) => {
 
 const PlaylistSongs = ({ playlistId, readOnly, actions, ...props }) => {
   const listContext = useListContext()
-  const { data, ids, selectedIds, onUnselectItems, refetch, setPage } =
-    listContext
+  const {
+    data,
+    ids,
+    selectedIds,
+    onUnselectItems,
+    refetch,
+    setPage,
+    total,
+    currentSort,
+    setSort,
+    loading,
+    error,
+  } = listContext
   const isDesktop = useMediaQuery((theme) => theme.breakpoints.up('md'))
   const classes = useStyles({ isDesktop })
-  const dispatch = useDispatch()
-  const dataProvider = useDataProvider()
-  const notify = useNotify()
+  const translate = useTranslate()
+  const {
+    reorder,
+    nativeOrder,
+    pending: reordering,
+    refreshFailed,
+    retryRefresh,
+  } = usePlaylistReorder({
+    playlistId,
+    readOnly,
+    currentSort,
+    data,
+    loading,
+    error,
+    refetch,
+    onUnselectItems,
+  })
   const version = useVersion()
   useResourceRefresh('song', 'playlist')
 
@@ -116,31 +147,14 @@ const PlaylistSongs = ({ playlistId, readOnly, actions, ...props }) => {
     [playlistId, refetch],
   )
 
-  const reorder = useCallback(
-    (playlistId, id, newPos) => {
-      dataProvider
-        .update('playlistTrack', {
-          id,
-          data: { insert_before: newPos },
-          filter: { playlist_id: playlistId },
-        })
-        .then(() => {
-          refetch()
-        })
-        .catch(() => {
-          notify('ra.page.error', 'warning')
-        })
-    },
-    [dataProvider, notify, refetch],
-  )
-
   const handleDragEnd = useCallback(
     (from, to) => {
+      if (from === to || !ids[from] || !ids[to]) return
       const toId = ids[to]
       const fromId = ids[from]
-      reorder(playlistId, fromId, toId)
+      reorder(fromId, toId)
     },
-    [playlistId, reorder, ids],
+    [reorder, ids],
   )
 
   const toggleableFields = useMemo(() => {
@@ -186,6 +200,7 @@ const PlaylistSongs = ({ playlistId, readOnly, actions, ...props }) => {
     columns: toggleableFields,
     defaultOff: [
       'channels',
+      'quality',
       'bpm',
       'year',
       'playCount',
@@ -198,38 +213,120 @@ const PlaylistSongs = ({ playlistId, readOnly, actions, ...props }) => {
 
   return (
     <>
-      <ListToolbar
-        classes={{ toolbar: classes.toolbar }}
-        filters={props.filters}
-        actions={actions}
-      />
+      {(isDesktop || (!readOnly && !nativeOrder)) && (
+        <div className="music-detail-track-toolbar">
+          {!readOnly && !nativeOrder && (
+            <Button
+              size="small"
+              color="primary"
+              disabled={reordering}
+              onClick={() => {
+                onUnselectItems()
+                setSort('id', 'ASC')
+              }}
+            >
+              Порядок плейлиста
+            </Button>
+          )}
+          {isDesktop && <ToggleFieldsMenu resource="playlistTrack" />}
+        </div>
+      )}
+      {refreshFailed && (
+        <div role="alert" className="music-playlist-refresh-error">
+          Не удалось обновить порядок песен. Обновите список перед следующим
+          изменением.
+          <Button onClick={retryRefresh} color="primary">
+            Повторить
+          </Button>
+        </div>
+      )}
       <div className={classes.main}>
         <Card
-          className={clsx(classes.content, {
+          className={clsx(classes.content, 'music-detail-song-table', {
             [classes.bulkActionsDisplayed]: selectedIds.length > 0,
           })}
           key={version}
         >
-          <BulkActionsToolbar>
-            <PlaylistSongBulkActions
-              playlistId={playlistId}
-              onUnselectItems={onUnselectItems}
-              readOnly={readOnly}
-            />
-          </BulkActionsToolbar>
+          {!readOnly && !reordering && (
+            <BulkActionsToolbar>
+              <PlaylistSongBulkActions
+                playlistId={playlistId}
+                onUnselectItems={onUnselectItems}
+                readOnly={readOnly}
+              />
+            </BulkActionsToolbar>
+          )}
           <ReorderableList
-            readOnly={readOnly}
+            readOnly={readOnly || !isDesktop || !nativeOrder}
             onDragEnd={handleDragEnd}
-            nodeSelector={'tr'}
+            nodeSelector={'tbody tr'}
+            ignoreSelector={'button, a, input'}
           >
             <SongDatagrid
-              rowClick={(id) => dispatch(playTracks(data, ids, id))}
               {...listContext}
+              playbackSource={{
+                resource: 'playlistTrack',
+                filter: { playlist_id: playlistId },
+                sort: currentSort || { field: 'id', order: 'ASC' },
+              }}
               hasBulkActions={!readOnly}
               contextAlwaysVisible={!isDesktop}
               classes={{ row: classes.row }}
             >
               {columns}
+              {!isDesktop && !readOnly && nativeOrder && (
+                <FunctionField
+                  label=""
+                  sortable={false}
+                  render={(record) => (
+                    <span
+                      className="music-playlist-order"
+                      onClick={(event) => event.stopPropagation()}
+                    >
+                      <Tooltip
+                        title={translate('music.moveEarlier', {
+                          _: 'Переместить выше',
+                        })}
+                      >
+                        <span>
+                          <IconButton
+                            aria-label={translate('music.moveEarlier', {
+                              _: 'Переместить выше',
+                            })}
+                            disabled={reordering || Number(record.id) <= 1}
+                            onClick={(event) => {
+                              event.stopPropagation()
+                              reorder(record.id, Number(record.id) - 1)
+                            }}
+                          >
+                            <ArrowUpwardIcon fontSize="small" />
+                          </IconButton>
+                        </span>
+                      </Tooltip>
+                      <Tooltip
+                        title={translate('music.moveLater', {
+                          _: 'Переместить ниже',
+                        })}
+                      >
+                        <span>
+                          <IconButton
+                            aria-label={translate('music.moveLater', {
+                              _: 'Переместить ниже',
+                            })}
+                            disabled={reordering || Number(record.id) >= total}
+                            onClick={(event) => {
+                              event.stopPropagation()
+                              reorder(record.id, Number(record.id) + 1)
+                            }}
+                          >
+                            <ArrowDownwardIcon fontSize="small" />
+                          </IconButton>
+                        </span>
+                      </Tooltip>
+                    </span>
+                  )}
+                />
+              )}
               <SongContextMenu
                 onAddToPlaylist={onAddToPlaylist}
                 showLove={true}
@@ -249,7 +346,7 @@ const SanitizedPlaylistSongs = (props) => {
   const { loaded, ...rest } = props
   return (
     <>
-      {loaded && (
+      {(loaded || props.ids?.length > 0 || props.error) && (
         <PlaylistSongs
           playlistId={props.id}
           actions={props.actions}

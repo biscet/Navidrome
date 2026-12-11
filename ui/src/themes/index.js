@@ -1,3 +1,4 @@
+import StudioTheme from './studio'
 import LightTheme from './light'
 import DarkTheme from './dark'
 import ExtraDarkTheme from './extradark'
@@ -22,6 +23,7 @@ import TokyoNightLightTheme from './tokyoNightLight'
 import TokyoNightTheme from './tokyoNight'
 
 export default {
+  StudioTheme,
   // Classic default themes
   LightTheme,
   DarkTheme,

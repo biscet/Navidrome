@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Navidrome spotDL</title>
+  <link rel="stylesheet" href="/static/typography.css">
+  <link rel="stylesheet" href="/static/tools.scss">
+</head>
+<body>
+<main class="app-shell">
+  <nav class="app-nav" aria-label="Navidrome tools">
+    <a class="app-nav__link" href="/lyrics">Lyrics</a>
+    <a class="app-nav__link app-nav__link--active" href="/spotdl">spotDL</a>
+    <a class="app-nav__link" href="http://localhost:4533" target="_blank" rel="noreferrer">Navidrome</a>
+  </nav>
+
+  <header class="page-header">
+    <h1 class="text-title">spotDL для Navidrome</h1>
+    <p class="text-body">Вставь ссылку Spotify, проверь список, послушай превью если оно доступно, потом скачай выбранное в музыкальную папку Navidrome.</p>
+  </header>
+
+  <section class="panel">
+    <form id="lookupForm" class="lookup-form">
+      <label class="field field--grow">
+        <span class="text-label">Spotify link</span>
+        <input id="source" type="url" inputmode="url" placeholder="https://open.spotify.com/playlist/..." autocomplete="off">
+      </label>
+      <label class="field">
+        <span class="text-label">Format</span>
+        <select id="format">
+          <option value="m4a" selected>M4A</option>
+          <option value="flac">FLAC</option>
+        </select>
+      </label>
+      <label class="check-control check-control--stacked">
+        <input id="preload" type="checkbox">
+        <span>prepare preview</span>
+      </label>
+      <button id="lookup" class="button button--primary" type="submit">Find tracks</button>
+      <button id="cancel" class="button button--danger" type="button" disabled>Stop</button>
+    </form>
+    <div class="status-line">
+      <span id="lookupMessage" class="text-muted">Idle</span>
+      <span id="settings" class="text-muted"></span>
+    </div>
+    <p class="text-muted quality-note">M4A is the cleanest spotDL option here. FLAC is available, but it is not true lossless if the provider source is lossy.</p>
+  </section>
+
+  <section id="resultPanel" class="panel panel--hidden">
+    <div class="table-toolbar">
+      <div>
+        <h2 class="text-section">Tracks</h2>
+        <p id="trackCount" class="text-muted">0 tracks</p>
+      </div>
+      <div class="button-group">
+        <button id="selectAll" class="button button--secondary" type="button">Select all</button>
+        <button id="selectNone" class="button button--secondary" type="button">Select none</button>
+        <button id="download" class="button button--confirm" type="button">Download selected</button>
+      </div>
+    </div>
+    <div id="tracks" class="track-list"></div>
+  </section>
+
+  <section class="stats stats--compact">
+    <div class="stat"><b id="foundTracks" class="text-stat">0</b><span>found</span></div>
+    <div class="stat"><b id="selectedTracks" class="text-stat">0</b><span>selected</span></div>
+    <div class="stat"><b id="previewTracks" class="text-stat">0</b><span>preview</span></div>
+    <div class="stat"><b id="spotdlErrors" class="text-stat">0</b><span>errors</span></div>
+  </section>
+
+  <section class="logs-grid">
+    <div>
+      <h2 class="text-section">Lookup log</h2>
+      <pre id="lookupLogs" class="log-view log-view--small text-mono"></pre>
+    </div>
+    <div>
+      <h2 class="text-section">Download log</h2>
+      <pre id="downloadLogs" class="log-view log-view--small text-mono"></pre>
+    </div>
+  </section>
+</main>
+<script src="/static/spotdl.js"></script>
+</body>
+</html>

@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Navidrome Tools</title>
+  <link rel="stylesheet" href="/static/typography.css">
+  <link rel="stylesheet" href="/static/tools.scss">
+</head>
+<body>
+<main class="app-shell">
+  <nav class="app-nav" aria-label="Navidrome tools">
+    <a class="app-nav__link app-nav__link--active" href="/lyrics">Lyrics</a>
+    <a class="app-nav__link" href="/spotdl">spotDL</a>
+    <a class="app-nav__link" href="http://localhost:4533" target="_blank" rel="noreferrer">Navidrome</a>
+  </nav>
+
+  <header class="page-header">
+    <h1 class="text-title">Navidrome Lyrics Sync</h1>
+    <p class="text-body">Синхронизирует LRC из LRCLIB прямо в Navidrome WebUI.</p>
+  </header>
+
+  <section class="panel">
+    <div class="controls">
+      <button id="start" class="button button--primary" type="button">Sync lyrics now</button>
+      <label class="check-control"><input id="overwrite" type="checkbox">Overwrite existing</label>
+      <label class="check-control"><input id="dryRun" type="checkbox">Dry run</label>
+      <label class="field field--inline">
+        <span class="text-label">Limit</span>
+        <input id="limit" type="number" min="1" placeholder="all">
+      </label>
+    </div>
+
+    <div class="progress"><div id="fill" class="progress__fill"></div></div>
+    <div id="message" class="text-muted">Idle</div>
+  </section>
+
+  <section class="stats">
+    <div class="stat"><b id="processed" class="text-stat">0</b><span>processed</span></div>
+    <div class="stat"><b id="total" class="text-stat">0</b><span>total</span></div>
+    <div class="stat"><b id="updated" class="text-stat">0</b><span>updated</span></div>
+    <div class="stat"><b id="found" class="text-stat">0</b><span>found</span></div>
+    <div class="stat"><b id="notFound" class="text-stat">0</b><span>not found</span></div>
+    <div class="stat"><b id="plainOnly" class="text-stat">0</b><span>plain only</span></div>
+    <div class="stat"><b id="errors" class="text-stat">0</b><span>errors</span></div>
+  </section>
+
+  <pre id="logs" class="log-view text-mono"></pre>
+</main>
+<script src="/static/lyrics.js"></script>
+</body>
+</html>
