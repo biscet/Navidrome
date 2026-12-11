@@ -1,10 +1,10 @@
-<img src="resources/logo-192x192.png" width="72" alt="Navidrome">
+![Navidrome](media/navidrome.svg)
 
 # Navidrome Studio
 
 [English](README.md) · Русский · [Upstream v0.62.0](https://github.com/navidrome/navidrome/tree/v0.62.0) · [GPLv3](LICENSE)
 
-Studio — форк Navidrome для собственной музыкальной коллекции. Он умеет искать новую музыку по звучанию и управлять плеером с другого устройства. Для развёртывания нужны Docker с Compose v2 и папка с музыкой.
+Navidrome Studio — независимо развиваемый форк [Navidrome](https://github.com/navidrome/navidrome) для собственной музыкальной коллекции. Он умеет искать новую музыку по звучанию и управлять плеером с другого устройства. Для развёртывания нужны Docker с Compose v2 и папка с музыкой.
 
 ## Что добавлено
 

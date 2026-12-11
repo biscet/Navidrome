@@ -1,10 +1,10 @@
-<img src="resources/logo-192x192.png" width="72" alt="Navidrome">
+![Navidrome](media/navidrome.svg)
 
 # Navidrome Studio
 
 English · [Русский](README.ru.md) · [Upstream v0.62.0](https://github.com/navidrome/navidrome/tree/v0.62.0) · [GPLv3](LICENSE)
 
-Studio is a fork of Navidrome for browsing your music library, finding new music by sound, and controlling playback from another browser. The Studio interface includes Russian labels. Bring your own music directory and, for the optional integrations, your own provider accounts.
+Navidrome Studio is an independently maintained fork of [Navidrome](https://github.com/navidrome/navidrome) for browsing your music library, finding new music by sound, and controlling playback from another browser. The Studio interface includes Russian labels. Bring your own music directory and, for the optional integrations, your own provider accounts.
 
 ## What the fork adds
 
