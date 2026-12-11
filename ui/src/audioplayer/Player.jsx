@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useInterval } from '../common'
-import { useDispatch, useSelector } from 'react-redux'
+import { useDispatch, useSelector, useStore } from 'react-redux'
 import { useMediaQuery } from '@material-ui/core'
 import { ThemeProvider } from '@material-ui/core/styles'
 import {
@@ -16,6 +16,8 @@ import 'navidrome-music-player/assets/index.css'
 import MobilePlayer from '../studio/MobilePlayer'
 import NowPlaying from '../studio/NowPlaying'
 import SmartQueue from '../studio/SmartQueue'
+import { playbackClient } from '../playback/client'
+import { COMMANDS } from '../playback/protocol'
 import { usePlayback } from '../studio/PlaybackContext'
 import useCurrentTheme from '../themes/useCurrentTheme'
 import config from '../config'
@@ -46,6 +48,7 @@ const Player = () => {
   const dataProvider = useDataProvider()
   const playerState = useSelector((state) => state.player)
   const dispatch = useDispatch()
+  const store = useStore()
   const [currentTrackId, setCurrentTrackId] = useState(null)
   const [heartbeatTrackId, setHeartbeatTrackId] = useState(null)
   const lastPositionMsRef = useRef(0)
@@ -298,12 +301,23 @@ const Player = () => {
         context.resume()
       }
 
-      dispatch(currentPlaying(info))
+      // Release the source only when the matching local queue item starts.
+      const handoff = store.getState().player.pendingHandoff
+      const handoffStarted = !!handoff && handoff.uuid === info.uuid && !!audioInstance
+      let elapsed = info.currentTime
+      if (handoffStarted) {
+        if (handoff.position > 0 && !info.isRadio) {
+          audioInstance.currentTime = Math.min(handoff.position, info.duration || handoff.position)
+          elapsed = audioInstance.currentTime
+        }
+        playbackClient.sendCommand(COMMANDS.TAKEOVER, {}, handoff.deviceId).catch(() => {})
+      }
+      dispatch({ ...currentPlaying(info), handoffStarted })
       if (info.duration) {
         const song = info.song
         document.title = `${song.title} - ${song.artist} - Navidrome`
         if (!info.isRadio) {
-          const posMs = Math.floor(info.currentTime * 1000)
+          const posMs = Math.floor(elapsed * 1000)
           lastPositionMsRef.current = posMs
           const isNewTrack = info.trackId !== currentTrackId
           if (isNewTrack) {
@@ -334,7 +348,7 @@ const Player = () => {
         }
       }
     },
-    [context, dispatch, showNotifications, currentTrackId],
+    [context, dispatch, showNotifications, currentTrackId, store, audioInstance],
   )
 
   const onAudioPlayTrackChange = useCallback(() => {

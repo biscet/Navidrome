@@ -86,7 +86,7 @@ test('missing and traversal paths never return an HTML success fallback', async 
 test('repeated shell transformation retains one build marker and dark theme', () => {
   const html = transformIndex(transformIndex('<html><head><meta name="theme-color" content="#000000"><meta name="studio-build" content="1.0.0"></head></html>'))
   assert.equal((html.match(/name="studio-build"/g) || []).length, 1)
-  assert.match(html, /name="studio-build" content="33.0.0"/)
+  assert.match(html, /name="studio-build" content="34.0.0"/)
   assert.match(html, /name="theme-color" content="#1c1c1e"/)
   assert.equal((html.match(/<script type="module"/g) || []).length, 1)
 })

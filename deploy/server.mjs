@@ -23,7 +23,7 @@ function cleanHeaders(headers) {
 }
 
 export function transformIndex(html) {
-  return html.replace(/<meta name="studio-build"[^>]*>/g, '').replace(/<script type="module"[^>]*><\/script>/g, '').replace(/<link rel="stylesheet"[^>]*>/g, '').replace('</head>', entryHtml + '\n<meta name="studio-build" content="33.0.0">\n</head>').replace(/<meta name="theme-color" content="[^"]*">/g, '<meta name="theme-color" content="#1c1c1e">')
+  return html.replace(/<meta name="studio-build"[^>]*>/g, '').replace(/<script type="module"[^>]*><\/script>/g, '').replace(/<link rel="stylesheet"[^>]*>/g, '').replace('</head>', entryHtml + '\n<meta name="studio-build" content="34.0.0">\n</head>').replace(/<meta name="theme-color" content="[^"]*">/g, '<meta name="theme-color" content="#1c1c1e">')
 }
 
 const discovery = createDiscovery({ upstream })
@@ -54,7 +54,7 @@ export const server = http.createServer(async (req, res) => {
       response.on('end', () => {
         delete outgoing['content-length']; delete outgoing['content-encoding']; delete outgoing.etag
         outgoing['cache-control'] = 'no-store'
-        outgoing['x-navidrome-ui'] = 'Studio/33.0.0'
+        outgoing['x-navidrome-ui'] = 'Studio/34.0.0'
         res.writeHead(200, outgoing)
         res.end(transformIndex(Buffer.concat(chunks).toString('utf8')))
       })

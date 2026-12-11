@@ -153,7 +153,7 @@ const reduceClearQueue = (state) => ({
   clear: true,
 })
 
-const reducePlayTracks = (state, { data, id, shuffle }) => {
+const reducePlayTracks = (state, { data, id, shuffle, handoff }) => {
   let playIndex = 0
   let queue = Object.keys(data).map((key, idx) => {
     if (key === id) {
@@ -162,8 +162,9 @@ const reducePlayTracks = (state, { data, id, shuffle }) => {
     return mapToAudioLists(data[key])
   })
   const sourceOrder = queue.map((item) => item.uuid)
-  const shouldShuffle = shuffle === true || state.shuffle === true
-  if (shouldShuffle) {
+  const shouldShuffle = handoff ? !!handoff.shuffle : shuffle === true || state.shuffle === true
+  const repeat = handoff?.repeat || state.repeat || 'off'
+  if (shouldShuffle && !handoff) {
     queue =
       shuffle && !id
         ? shuffledCopy(queue)
@@ -180,8 +181,11 @@ const reducePlayTracks = (state, { data, id, shuffle }) => {
     autoPlay: true,
     sourceOrder,
     shuffle: shouldShuffle,
-    repeat: state.repeat || 'off',
-    mode: repeatMode(state.repeat),
+    repeat,
+    mode: repeatMode(repeat),
+    pendingHandoff: handoff
+      ? { uuid: queue[playIndex].uuid, position: handoff.position, deviceId: handoff.deviceId }
+      : null,
   }
 }
 
@@ -241,7 +245,7 @@ const reduceSyncQueue = (state, { data: { audioInfo, audioLists } }) => {
   }
 }
 
-const reduceCurrent = (state, { data }) => {
+const reduceCurrent = (state, { data, handoffStarted }) => {
   // Retain the last occurrence at the end of the queue, including while a
   // recommendation request is still finishing.
   const current = data
@@ -256,6 +260,7 @@ const reduceCurrent = (state, { data }) => {
   return {
     ...state,
     current,
+    pendingHandoff: handoffStarted && state.pendingHandoff?.uuid === current.uuid ? null : state.pendingHandoff,
     playIndex: pending ? state.playIndex : undefined,
     clear: pending ? state.clear : false,
     savedPlayIndex: pending ? state.savedPlayIndex : savedPlayIndex,

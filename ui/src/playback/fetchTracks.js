@@ -10,8 +10,11 @@ export const fetchTracks = async (ids) => {
   const list = Array.isArray(ids) ? ids : [ids].filter(Boolean)
   if (!list.length) return {}
   try {
-    const { data } = await dataProvider.getMany('song', { ids: list })
-    return data && typeof data === 'object' && !Array.isArray(data) ? data : {}
+    const { data } = await dataProvider.getMany('song', { ids: [...new Set(list)] })
+    if (Array.isArray(data)) {
+      return Object.fromEntries(data.map((song) => [song.id, song]))
+    }
+    return data && typeof data === 'object' ? data : {}
   } catch {
     return {}
   }

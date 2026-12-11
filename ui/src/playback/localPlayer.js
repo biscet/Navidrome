@@ -75,6 +75,23 @@ export const interpolatedElapsed = (state, now = Date.now()) => {
   return duration ? Math.min(value, duration) : value
 }
 
+// Key by queue slot so repeated songs retain their order and the selected occurrence.
+export function handoffQueue(target, songs, deviceId) {
+  const { queue, queueIndex, track } = target
+  if (!queue.length || queue.some(item => !songs[item.trackId] || songs[item.trackId].missing)) return null
+  let index = queueIndex
+  if (queue[index]?.trackId !== track?.trackId) {
+    index = queue.findIndex(item => item.trackId === track?.trackId)
+  }
+  if (index < 0 || !queue[index]) return null
+
+  const data = Object.fromEntries(queue.map((item, i) => [`slot-${i}`, songs[item.trackId]]))
+  return {
+    ...playTracks(data, undefined, `slot-${index}`),
+    handoff: { deviceId, position: interpolatedElapsed(target), shuffle: target.shuffle, repeat: target.repeat },
+  }
+}
+
 // Map a remote device state to the shape the player UI already consumes:
 // { current, media } for now-playing display, plus a local-shaped `state`
 // (queue items keyed by stable trackId) and `currentIndex` so the existing

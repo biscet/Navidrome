@@ -11,7 +11,7 @@ FROM golang:1.26-alpine AS backend
 RUN apk add --no-cache build-base git
 WORKDIR /workspace
 ARG GIT_SHA=1b46b977
-ARG STUDIO_VERSION=0.62.0-studio.33
+ARG STUDIO_VERSION=0.62.0-studio.34
 COPY . .
 COPY --from=frontend /ui/build ./ui/build
 RUN \

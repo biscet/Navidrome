@@ -14,7 +14,6 @@ import usePlaybackMediaSession from './usePlaybackMediaSession'
 import {
   clearQueue,
   moveQueuedTrack,
-  playTracks,
   removeQueuedTrack,
   setRepeat,
   setShuffle,
@@ -22,7 +21,7 @@ import {
 } from '../actions'
 import { playbackClient } from '../playback/client'
 import { usePlaybackBridge } from '../playback/usePlaybackBridge'
-import { remoteDisplay } from '../playback/localPlayer'
+import { handoffQueue, remoteDisplay } from '../playback/localPlayer'
 import { fetchTracks } from '../playback/fetchTracks'
 import { COMMANDS } from '../playback/protocol'
 import {
@@ -144,6 +143,7 @@ function usePlaybackSession() {
 
 // The engine is mounted once. Every visible transport controls this same audio.
 export function PlaybackProvider({ children }) {
+  const store = useStore()
   const [audio, setAudio] = useState(null)
   const [queueOpen, setQueueOpen] = useState(false)
   const [smartStatus, setSmartStatus] = useState('idle')
@@ -420,29 +420,19 @@ export function PlaybackProvider({ children }) {
       selectRemote: (deviceId) =>
         dispatch({ type: PBC_SELECT_REMOTE, deviceId }),
       selectLocal: () => dispatch({ type: PBC_SELECT_LOCAL }),
-      // "Play here": move the target device's queue to this browser and stop
-      // it. If the browser blocks autoplay, the queue is staged (paused) and
-      // the transport reflects that — we never report success for a device
-      // that did not actually start.
+      // Stage the queue here. The player releases the source only after local playback starts.
       takeover: async (deviceId) => {
         const target = bridge?.states?.[deviceId]
         if (!target) return false
         const trackIds = (target.queue || []).map((q) => q.trackId).filter(Boolean)
         if (!trackIds.length) return false
         const data = await fetchTracks(trackIds)
-        if (!Object.keys(data).length) return false
-        const currentId = target.track?.trackId
-        const startId =
-          currentId && data[currentId] ? currentId : trackIds[0]
-        // Switch this browser to local control first, so the play below drives
-        // its own engine (not the device we are replacing) and the middleware
-        // stops intercepting it.
+        const latest = store.getState().playbackBridge?.states[deviceId]
+        if (!latest) return false
+        const action = handoffQueue(latest, data, deviceId)
+        if (!action) return false
         dispatch({ type: PBC_SELECT_LOCAL })
-        dispatch(playTracks(data, trackIds, startId))
-        // Tell the old device to stop and release the active pointer.
-        playbackClient
-          .sendCommand(COMMANDS.TAKEOVER, {}, deviceId)
-          .catch(() => {})
+        dispatch(action)
         return true
       },
       nowPlayingOpen,
@@ -497,6 +487,7 @@ export function PlaybackProvider({ children }) {
       rVolume,
       rPlayIndex,
       sendToRemote,
+      store,
     ],
   )
   return (
